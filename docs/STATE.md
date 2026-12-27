@@ -12,4 +12,6 @@ The extended starter adds printable ASCII, 22 lowercase accents and an unencoded
 
 Remaining manual checks include assistive technology trials, real host launches in Codex, Claude Desktop and VS Code, and optical review at paragraph length. There is no support claim for an entire language. The local compiler is intended for a trusted user. Release preparation ends at the local review ZIP. No registry upload, hosted deployment or public font release has been performed.
 
-Verification on Linux and Python 3.13 passed 38 tests in the source environment and again from a clean wheel installation. Both installations produced matching extended build IDs. The desktop drag test ran under Xvfb. The [CI run](https://github.com/bsommers/font-forge/actions/runs/52068735142) also ran all 38 tests.
+Verification on Linux and Python 3.13 passed 38 tests in the source environment and again from a clean wheel installation. Both installations produced matching extended build IDs. The desktop drag test ran under Xvfb. The [CI run](https://github.com/bsommers/nibfire/actions/runs/52068735142) also ran all 38 tests.
+
+Version 0.2 renamed the project to Nibfire. The application remains Apache-2.0. Mythic Uncial uses OFL-1.1 without reserved names. The extended design now carries 42 pairs. Its cuts share refined terminals and dot shapes. The Display cut adds stress to round counters. The gallery uses HarfBuzz positioning. New starter rights records are tied to the exact initial revision. Review any changes before packaging.

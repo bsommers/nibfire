@@ -14,6 +14,7 @@ from fontTools.agl import UV2AGL
 
 from .drawing import starter
 from .errors import ForgeError
+from .licensing import LICENSE_TEXT, OFL, starter_rights
 from .repertoire import ACCENTS, expand
 
 _MAX_BYTES = 1 << 20
@@ -145,13 +146,14 @@ def _validate_style(data):
 def _validate_glyphs(data):
     _require(
         isinstance(data, dict)
-        and data.keys() - {"kerning"} == {"schema", "upm", "glyphs"},
+        and data.keys() - {"kerning", "license"} == {"schema", "upm", "glyphs"},
         "Invalid drawing fields",
     )
     _require(
         type(data["schema"]) is int and data["schema"] == 1, "Expected drawing schema 1"
     )
     _require(type(data["upm"]) is int and data["upm"] == 1000, "Expected 1000 UPM")
+    _require(data.get("license", OFL) == OFL, "Unsupported font license")
     records = data["glyphs"]
     remaining = {UV2AGL[c]: c for c in [*range(33, 127), *map(ord, ACCENTS)]}
     remaining["E.ss01"] = None
@@ -323,6 +325,7 @@ def _revision(glyphs, styles):
 def create(root: Path, project: str, *, extended=False):
     """Create an original starter project. Never reuse an existing directory."""
     document = starter()
+    document["license"] = OFL
     if extended:
         document["glyphs"].extend(expand())
         document["kerning"] = {
@@ -335,6 +338,38 @@ def create(root: Path, project: str, *, extended=False):
             "To": -48,
             "Yo": -45,
             "LT": -32,
+            "AT": -44,
+            "TA": -44,
+            "AY": -56,
+            "YA": -56,
+            "FA": -34,
+            "PA": -38,
+            "RA": -12,
+            "LA": -10,
+            "LV": -45,
+            "LY": -52,
+            "Ty": -32,
+            "Tr": -29,
+            "Tu": -28,
+            "Va": -32,
+            "Ve": -30,
+            "Vo": -34,
+            "Wa": -24,
+            "We": -20,
+            "Wo": -22,
+            "Ya": -40,
+            "Ye": -42,
+            "Fo": -22,
+            "Po": -14,
+            "T.": -54,
+            "T,": -54,
+            "V.": -46,
+            "V,": -46,
+            "Y.": -56,
+            "Y,": -56,
+            "f.": -20,
+            "r.": -26,
+            "r,": -26,
         }
     with _project(root, project, new=True) as fd:
         files = {"glyphs.json": json.dumps(document, indent=2) + "\n"}
@@ -342,6 +377,11 @@ def create(root: Path, project: str, *, extended=False):
             files[key + ".yaml"] = yaml.safe_dump(
                 _style(key == "display"), sort_keys=False
             )
+        revision = _revision(
+            document, {key: _style(key == "display") for key in _STYLES}
+        )
+        files["OFL.txt"] = LICENSE_TEXT.decode()
+        files["rights.json"] = json.dumps(starter_rights(revision), indent=2) + "\n"
         for name, text in files.items():
             flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
             with os.fdopen(os.open(name, flags, 0o600, dir_fd=fd), "wb") as stream:

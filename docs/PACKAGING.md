@@ -4,14 +4,14 @@ Use this command to hand a reviewer two static cuts of one revision. It builds i
 
 ## Record the rights
 
-Run `font-forge inspect mythic-uncial`. Copy its current revision. Create a UTF-8 file at `projects/mythic-uncial/rights.json` with exactly these six nonempty string fields. Replace every placeholder with verified information.
+Nibfire 0.2 initializes Mythic Uncial with [OFL.txt](../src/nibfire/OFL.txt) and a revision-specific `projects/mythic-uncial/rights.json`. The unedited starter is ready to package. Run `nibfire inspect mythic-uncial` to see its revision. After editing, review authorship and permissions before updating the revision in rights.json. Keep all six fields. The following template illustrates the record for an edited project.
 
 ```json
 {
   "creator": "REPLACE_WITH_AUTHORS",
   "source": "REPLACE_WITH_DESIGN_ORIGIN",
   "permission": "REPLACE_WITH_EVIDENCE_OF_AUTHORITY",
-  "license": "REPLACE_WITH_FONT_LICENSE_IDENTIFIER",
+  "license": "OFL-1.1",
   "notices": "REPLACE_WITH_REQUIRED_NOTICE_TEXT",
   "revision": "REPLACE_WITH_CURRENT_REVISION"
 }
@@ -22,8 +22,8 @@ The record covers both cuts. Use this workflow only when one rights statement co
 ## Prepare both cuts
 
 ```sh
-REV='REPLACE_WITH_CURRENT_REVISION'
-font-forge package mythic-uncial --revision "$REV" \
+REV=$(nibfire inspect mythic-uncial --json | python -c 'import json,sys; print(json.load(sys.stdin)["data"]["revision"])')
+nibfire package mythic-uncial --revision "$REV" \
   --rights projects/mythic-uncial/rights.json --json
 ```
 
@@ -31,11 +31,12 @@ The result includes the relative `location`, archive `sha256`, revision and two 
 
 | Member | Review |
 | --- | --- |
+| `OFL.txt` | Keep the complete license and copyright notice with both Mythic Uncial cuts. |
 | `package.json`, `rights.json` | Confirm the two build IDs, source revision, permissions and notices. |
 | `text/`, `display/` | Each contains `font.ttf`, `font.woff2`, `proof.html`, `validation.json` and the original build `manifest.json`. UFO files referenced in the build manifests remain in the workspace. |
 | `SHA256SUMS` | Compare the hashes of every other member after extraction. On Linux, run `sha256sum -c SHA256SUMS` from the extraction directory. |
 
-The conversion check decompresses each WOFF2 and verifies the binary and coverage. Open both self-contained HTML proofs and compare HERO STONE at 14 and 72 px. Check spacing, counters and joins. Review additional samples and intended language coverage separately. This review archive does not automatically include any required external license files, source distribution or release approval.
+The conversion check decompresses each WOFF2 and verifies the binary and coverage. Open both self-contained HTML proofs and compare HERO STONE at 14 and 72 px. Check spacing, counters and joins. Review additional samples and intended language coverage separately. The archive includes the bundled OFL text. Additional third-party notices, source files and release approval remain separate.
 
 ## Recover from failures
 

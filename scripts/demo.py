@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from font_forge import Workspace
+from nibfire import Workspace
 
 
 def main():

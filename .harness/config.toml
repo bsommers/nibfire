@@ -1,5 +1,5 @@
 [project]
-name = "font-forge"
+name = "nibfire"
 
 [checks.structure]
 command = ["@validate"]

@@ -5,8 +5,8 @@ Use a trusted local workspace with an existing project. Follow the [installation
 Run the following from the parent of `projects/`. Skip initialization if you already have a project.
 
 ```sh
-font-forge init mythic-uncial --extended
-font-forge gui
+nibfire init mythic-uncial --extended
+nibfire gui
 ```
 
 ## Widen an O on the desktop
@@ -21,7 +21,7 @@ Use Tab and Shift+Tab to move between controls, arrows to select list entries, a
 
 ## Try the same edit in the terminal
 
-Run `font-forge tui`. Enter one command at each prompt. The following sequence assumes the original O.
+Run `nibfire tui`. Enter one command at each prompt. The following sequence assumes the original O.
 
 ```text
 open mythic-uncial

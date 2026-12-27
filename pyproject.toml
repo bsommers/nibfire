@@ -1,6 +1,6 @@
 [project]
-name = "font-forge"
-version = "0.1.0"
+name = "nibfire"
+version = "0.2.0"
 requires-python = ">=3.13"
 dependencies = [
     "brotli>=1.2.1",
@@ -18,7 +18,8 @@ license-files = ["LICENSE", "LICENSE.codex-coding", "NOTICE"]
 description = "Local parametric type design and proofing for people and AI assistants"
 
 [project.scripts]
-font-forge = "font_forge.cli:main"
+font-forge = "nibfire.cli:main"
+nibfire = "nibfire.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.9,<0.12"]
@@ -28,3 +29,6 @@ build-backend = "uv_build"
 dev = [
     "ruff>=0.17.8",
 ]
+
+[tool.uv.build-backend]
+module-name = ["nibfire", "font_forge"]

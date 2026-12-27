@@ -5,10 +5,11 @@ from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
 
+import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 
-from font_forge import Workspace
+from nibfire import Workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs/assets"
@@ -18,9 +19,9 @@ DARK = "#081321"
 BLUE = "#65baff"
 
 MARK = """
-<path fill="#eff7ff" d="M12 10H57L47 20H23V45L12 56Z"/>
-<path fill="#67f4db" d="M28 25H49L39 35H28Z"/>
-<path fill="#65baff" d="M28 40H40L28 52Z"/>
+<path fill="#ff8248" d="M14 35C3 19 28 16 24 3Q36 8 35 21Q43 14 42 9C56 19 58 30 50 38L43 27H21Z"/>
+<path fill="#ffd285" d="M25 24Q31 19 30 14Q38 18 36 24Z"/>
+<path fill="#eff7ff" d="M21 30H43L48 42L33.5 60V44A4 4 0 1 0 30.5 44V60L16 42Z"/>
 """
 
 
@@ -40,14 +41,18 @@ def label(x, y, size, text, color=MINT):
 def word(font, text, x, y, size, color=WHITE):
     shapes = []
     glyphs = font.getGlyphSet()
-    for char in text:
-        name = font.getBestCmap()[ord(char)]
+    buf = hb.Buffer()
+    buf.add_str(text)
+    buf.guess_segment_properties()
+    hb.shape(hb.Font(hb.Face(Path(font.reader.file.name).read_bytes())), buf)
+    for glyph, pos in zip(buf.glyph_infos, buf.glyph_positions, strict=True):
+        name = font.getGlyphName(glyph.codepoint)
         pen = SVGPathPen(glyphs)
         glyphs[name].draw(pen)
         shapes.append(
             f'<path transform="translate({x:.3f} {y}) scale({size / 1000} {-size / 1000})" d="{pen.getCommands()}" fill="{color}"/>'
         )
-        x += glyphs[name].width * size / 1000
+        x += pos.x_advance * size / 1000
     if x > 1160:
         raise ValueError(f"Overflow {text}: {x}")
     return "".join(shapes)
@@ -86,7 +91,7 @@ def main():
         ]
         hero = f'<g transform="translate(28 56) scale(3.55)">{MARK}</g>'
         hero += label(305, 80, 19, "01  /  TYPE DESIGN WORKBENCH")
-        hero += word(display, "FONT FORGE", 295, 201, 120)
+        hero += word(display, "NIBFIRE", 295, 214, 155)
         hero += label(
             304, 260, 24, "Draw once. Proof two cuts. Keep every build.", WHITE
         )
@@ -124,6 +129,17 @@ def main():
             sheet += word(text, line, 45, 156 + 116 * i, 93, WHITE if i < 4 else MINT)
         sheet += word(text, "café    piñata    déjà vu    naïve", 45, 733, 70)
         save(DOCS / "alphabet.svg", page(1200, 800, sheet))
+        spacing = label(52, 56, 20, "04   /   PAIR SPACING     +     MYTHIC UNCIAL")
+        for i, font in enumerate([text, display]):
+            spacing += word(
+                font,
+                "AVATAR   To   Wa   Yo",
+                45,
+                172 + i * 145,
+                90,
+                WHITE if not i else "#ffaf78",
+            )
+        save(DOCS / "spacing.svg", page(1200, 390, spacing))
         text.close()
         display.close()
 

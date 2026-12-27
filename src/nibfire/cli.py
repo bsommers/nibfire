@@ -1,4 +1,4 @@
-"""Command-line adapter for a local Font Forge workspace."""
+"""Command-line adapter for a local Nibfire workspace."""
 
 import argparse
 import json
@@ -57,7 +57,7 @@ def _parse(argv):
     common = Parser(add_help=False)
     common.add_argument("--json", action="store_true", help="emit a v1 JSON result")
     parser = Parser(
-        prog="font-forge",
+        prog="nibfire",
         parents=[common],
         allow_abbrev=False,
         description="Create and compile a font project in the current workspace.",

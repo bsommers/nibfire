@@ -18,6 +18,7 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
 from .errors import ForgeError
+from .licensing import COPYRIGHT, LICENSE_TEXT, LICENSE_URL, OFL
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,12 @@ def make_ufo(document, style):
     info.unitsPerEm = document["upm"]
     info.familyName = style["family"]
     info.styleName = style["style"]
+    if document.get("license") == OFL:
+        info.copyright = COPYRIGHT
+        info.openTypeNameLicense = "This Font Software is licensed under the SIL Open Font License, Version 1.1."
+        info.openTypeNameLicenseURL = LICENSE_URL
+        info.versionMajor = 0
+        info.versionMinor = 200
     metrics = style["metrics"]
     info.ascender = info.openTypeHheaAscender = metrics["ascender"]
     info.descender = info.openTypeHheaDescender = metrics["descender"]
@@ -172,6 +179,16 @@ def inventory(directory):
     return entries
 
 
+def is_ofl(data):
+    with TTFont(BytesIO(data)) as binary:
+        names = binary["name"]
+        return (
+            names.getDebugName(0) == COPYRIGHT
+            and names.getDebugName(14) == LICENSE_URL
+            and "SIL Open Font License" in (names.getDebugName(13) or "")
+        )
+
+
 def read_build(root, build_id, project=None, style=None):
     if not isinstance(build_id, str) or not re.fullmatch("[0-9a-f]{64}", build_id):
         raise ForgeError("NOT_FOUND", "Unknown build ID")
@@ -192,6 +209,11 @@ def read_build(root, build_id, project=None, style=None):
         )
     require(inventory(folder) == manifest["artifacts"], "Artifact changed")
     data = (folder / "font.ttf").read_bytes()
+    if manifest.get("license") == OFL:
+        require(
+            (folder / "OFL.txt").read_bytes() == LICENSE_TEXT, "License text mismatch"
+        )
+        require(is_ofl(data), "Missing OFL attribution")
     coverage = check_binary(data, manifest["family"], manifest["codepoints"])
     return data, Validation(build_id, True, [], coverage)
 
@@ -201,6 +223,8 @@ def compile_cut(root, project, style, revision, document, recipe):
     out = output_dir(root)
     with TemporaryDirectory(dir=out) as temp:
         stage = Path(temp)
+        if document.get("license") == OFL:
+            (stage / "OFL.txt").write_bytes(LICENSE_TEXT)
         font.save(stage / "font.ufo")
         ufoLib2.Font.open(stage / "font.ufo", lazy=False)
         args = [
@@ -242,7 +266,7 @@ def compile_cut(root, project, style, revision, document, recipe):
         tools = {
             p: version(p)
             for p in (
-                "font-forge",
+                "nibfire",
                 "fontmake",
                 "fonttools",
                 "skia-pathops",
@@ -256,6 +280,7 @@ def compile_cut(root, project, style, revision, document, recipe):
             "style": style,
             "revision": revision,
             "family": recipe["family"],
+            "license": document.get("license"),
             "codepoints": codepoints,
             "tools": tools,
             "options": args,

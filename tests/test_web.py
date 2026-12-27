@@ -8,7 +8,7 @@ import unittest
 from http.client import HTTPConnection
 from pathlib import Path
 
-from font_forge.web import Desk
+from nibfire.web import Desk
 
 
 class DeskTests(unittest.TestCase):

@@ -10,6 +10,7 @@ The following excerpt from `glyphs.json` illustrates H. Coordinates are design u
 {
   "schema": 1,
   "upm": 1000,
+  "license": "OFL-1.1",
   "glyphs": [{
     "id": "H", "unicode": 72,
     "primitives": [
@@ -29,7 +30,7 @@ The loader requires the eight pilot records and accepts further printable ASCII 
 
 A stroke primitive has an id, type stroke, start coordinate and segments. Each segment contains one endpoint for a line or two control points and an endpoint for a cubic. A final endpoint equal to the start closes the stroke. The engine expands strokes using the cut's horizontal and vertical widths. A cubic primitive instead describes a closed filled shape with a boolean hole flag.
 
-The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. Nine starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
+The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. 42 starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
 
 ## Style recipe
 

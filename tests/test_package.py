@@ -5,14 +5,16 @@ import tempfile
 import unittest
 from contextlib import chdir, redirect_stdout
 from hashlib import sha256
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from font_forge import ForgeError, Workspace
-from font_forge.cli import main
-from font_forge.package import prepare
+from fontTools.ttLib import TTFont
+
+from nibfire import ForgeError, Workspace
+from nibfire.cli import main
+from nibfire.package import prepare
 
 
 class PackageTests(unittest.TestCase):
@@ -31,11 +33,34 @@ class PackageTests(unittest.TestCase):
             "creator": "Test author",
             "source": "Original test drawings",
             "permission": "Local test only",
-            "license": "LicenseRef-Test",
+            "license": "OFL-1.1",
             "notices": "Keep this fixture private",
             "revision": self.rev,
         }
         self.rights = folder / "rights.json"
+
+    def test_starter_license_and_webfont_metadata(self):
+        project = self.workspace.init("starter", extended=True)
+        folder = self.root / "projects/starter"
+        rights = folder / "rights.json"
+        record = json.loads(rights.read_bytes())
+        self.assertEqual(record["license"], "OFL-1.1")
+        self.assertEqual(record["revision"], project.revision)
+        archive = prepare(self.workspace, "starter", project.revision, rights)
+        with ZipFile(self.root / archive.location) as bundle:
+            self.assertEqual(bundle.read("OFL.txt"), (folder / "OFL.txt").read_bytes())
+            for style in project.styles:
+                for ext in ("ttf", "woff2"):
+                    with TTFont(BytesIO(bundle.read(f"{style}/font.{ext}"))) as font:
+                        names = font["name"]
+                        self.assertEqual(names.getDebugName(0), record["notices"])
+                        self.assertIn("Open Font License", names.getDebugName(13))
+                        self.assertEqual(
+                            names.getDebugName(14), "https://openfontlicense.org"
+                        )
+        rights.write_text(json.dumps({**record, "license": "Apache-2.0"}))
+        with self.assertRaisesRegex(ForgeError, "requires OFL"):
+            prepare(self.workspace, "starter", project.revision, rights)
 
     def test_reproducible_second_family(self):
         self.rights.write_text(json.dumps(self.record))
@@ -59,6 +84,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(sha256(payload).hexdigest(), data["sha256"])
         with ZipFile(target) as archive:
             self.assertIsNone(archive.testzip())
+            self.assertIn(b"SIL OPEN FONT LICENSE Version 1.1", archive.read("OFL.txt"))
             self.assertEqual(json.loads(archive.read("rights.json")), self.record)
             names = sorted(set(archive.namelist()) - {"SHA256SUMS"})
             expected = "".join(

@@ -4,7 +4,7 @@ Install from [this checkout](../README.md#quick-start). Run scripts using the ac
 
 ```python
 from pathlib import Path
-from font_forge import Workspace
+from nibfire import Workspace
 
 with Workspace(Path.cwd()) as forge:
     print(forge.init("study", extended=True))
@@ -16,7 +16,7 @@ Initialization creates a new project and refuses to overwrite an existing one. T
 
 ```python
 from pathlib import Path
-from font_forge import Workspace, ForgeError
+from nibfire import Workspace, ForgeError
 
 project = "mythic-uncial"
 with Workspace(Path("/work/fonts")) as forge:
@@ -42,7 +42,7 @@ The final print runs only for a complete comparison. Archive both manifests with
 
 ```python
 from pathlib import Path
-from font_forge import Workspace
+from nibfire import Workspace
 
 with Workspace(Path("/work/fonts")) as forge:
     project = "mythic-uncial"

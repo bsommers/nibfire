@@ -5,8 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from font_forge import edits, source
-from font_forge.errors import ForgeError
+from nibfire import edits, source
+from nibfire.errors import ForgeError
 
 
 class EditTests(unittest.TestCase):

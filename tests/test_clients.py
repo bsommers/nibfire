@@ -7,9 +7,9 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from font_forge import ForgeError, Workspace, source
-from font_forge.clients import _CanvasPen, _Session, tui
-from font_forge.engine import make_ufo
+from nibfire import ForgeError, Workspace, source
+from nibfire.clients import _CanvasPen, _Session, tui
+from nibfire.engine import make_ufo
 
 
 class ClientTests(unittest.TestCase):
@@ -140,7 +140,7 @@ def _exercise_tk(root):
     import tkinter as tk
     from tkinter import ttk
 
-    from font_forge.clients import _desktop
+    from nibfire.clients import _desktop
 
     def children(node):
         for child in node.winfo_children():

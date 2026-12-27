@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from font_forge import source
-from font_forge.errors import ForgeError
+from nibfire import source
+from nibfire.errors import ForgeError
 
 
 class SourceTests(unittest.TestCase):

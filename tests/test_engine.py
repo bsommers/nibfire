@@ -9,7 +9,7 @@ import ufoLib2
 from fontTools.ttLib import TTFont
 from PIL import ImageFont
 
-from font_forge import ForgeError, Workspace
+from nibfire import ForgeError, Workspace
 
 
 class EngineTests(unittest.TestCase):
@@ -72,7 +72,7 @@ class EngineTests(unittest.TestCase):
             source = json.loads(original)
             source["glyphs"][0]["primitives"][0][field] = value
             path.write_text(json.dumps(source))
-            with patch("font_forge.engine.subprocess.run") as run:
+            with patch("nibfire.engine.subprocess.run") as run:
                 with self.assertRaises(ForgeError) as err:
                     w.build_font("pilot", "text")
                 self.assertEqual(err.exception.code, "INVALID_SOURCE")
@@ -84,7 +84,7 @@ class EngineTests(unittest.TestCase):
         a = w.build_font("pilot", "text")
         with (
             patch(
-                "font_forge.engine.subprocess.run",
+                "nibfire.engine.subprocess.run",
                 side_effect=CalledProcessError(1, "fontmake"),
             ),
             self.assertRaises(ForgeError),

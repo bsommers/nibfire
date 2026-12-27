@@ -4,7 +4,7 @@
 <rect width="100%" height="100%" fill="#081321" rx="22"/>
 <rect width="100%" height="100%" fill="url(#grid)" rx="22"/>
 <g transform="scale(8)">
-<path fill="#eff7ff" d="M12 10H57L47 20H23V45L12 56Z"/>
-<path fill="#67f4db" d="M28 25H49L39 35H28Z"/>
-<path fill="#65baff" d="M28 40H40L28 52Z"/>
+<path fill="#ff8248" d="M14 35C3 19 28 16 24 3Q36 8 35 21Q43 14 42 9C56 19 58 30 50 38L43 27H21Z"/>
+<path fill="#ffd285" d="M25 24Q31 19 30 14Q38 18 36 24Z"/>
+<path fill="#eff7ff" d="M21 30H43L48 42L33.5 60V44A4 4 0 1 0 30.5 44V60L16 42Z"/>
 </g></svg>

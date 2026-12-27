@@ -130,9 +130,7 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path not in _ASSETS:
             return self._reply(404, {"error": "Unknown resource"})
         name, mime = _ASSETS[self.path]
-        self._reply(
-            200, files("font_forge").joinpath("static", name).read_bytes(), mime
-        )
+        self._reply(200, files("nibfire").joinpath("static", name).read_bytes(), mime)
 
     def do_POST(self):
         if not self._allowed(post=True) or self.path != "/api":
@@ -163,7 +161,7 @@ class _Handler(BaseHTTPRequestHandler):
                 and time.monotonic() < desk.until
             ):
                 return self._reply(
-                    403, {"error": "Session unavailable. Restart font-forge web."}
+                    403, {"error": "Session unavailable. Restart nibfire web."}
                 )
             if launch:
                 desk.launch = None

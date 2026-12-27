@@ -2,7 +2,7 @@
 
 | Goal | Reading order |
 | --- | --- |
-| Understand the project | [Home](../README.md) → [requirements](SPEC.md) → [research](RESEARCH.md) |
+| Understand the project | [Home](../README.md) → [Migration](MIGRATION.md) → [requirements](SPEC.md) → [research](RESEARCH.md) |
 | Make and review a proof | [Human guide](USER-GUIDE.md) → [source format](FORMAT.md) → [example inputs](../examples/proof.json) |
 | Review and hand off | [Editing](EDITING.md) → [Desktop and terminal](DESKTOP.md) → [Web proof desk](WEB.md) → [Review archives](PACKAGING.md) |
 | Integrate a client | [Python API](API.md) → [MCP clients](MCP.md) → [contracts](CONTRACTS.md) |

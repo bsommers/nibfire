@@ -21,7 +21,7 @@ def _result(data, *, failed=False):
 
 
 def serve(root: Path) -> None:
-    server = MCPServer("Font Forge", log_level="WARNING")
+    server = MCPServer("Nibfire", log_level="WARNING")
     # Keep the transport responsive while limiting concurrent work per session.
     lock = asyncio.Lock()
 

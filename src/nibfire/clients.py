@@ -27,7 +27,7 @@ def _projects(root):
         )
         if names:
             return names
-    raise ForgeError("NOT_FOUND", "Create a project first with font-forge init")
+    raise ForgeError("NOT_FOUND", "Create a project first with nibfire init")
 
 
 def _coordinates(record):
@@ -311,7 +311,7 @@ def _desktop(window, session):
     import tkinter as tk
     from tkinter import messagebox, ttk
 
-    window.title("Font Forge · Control letters")
+    window.title("Nibfire · Control letters")
     window.minsize(760, 560)
     panel = ttk.Frame(window, padding=18)
     panel.pack(expand=True, fill="both")

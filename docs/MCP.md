@@ -1,4 +1,4 @@
-# Connect an AI assistant to Font Forge
+# Connect an AI assistant to Nibfire
 
 The local Model Context Protocol (MCP) server exposes five workspace operations over standard input and output. The implementation uses the [official Python SDK](https://github.com/modelcontextprotocol/python-sdk). The SDK integration test exercises the protocol directly. The three host configurations below are setup examples and still need manual checks in each client.
 
@@ -10,7 +10,7 @@ From a trusted checkout on the machine where the client starts processes, run th
 
 ```sh
 uv sync --locked
-FORGE="$PWD/.venv/bin/font-forge"
+FORGE="$PWD/.venv/bin/nibfire"
 WORKSPACE="$(mktemp -d)"
 printf '%s\n' "$FORGE" "$WORKSPACE"
 (cd "$WORKSPACE" && "$FORGE" init mythic-uncial)
@@ -19,7 +19,7 @@ printf '%s\n' "$FORGE" "$WORKSPACE"
 Choose a dedicated workspace containing the `mythic-uncial` project and no unrelated files. Replace both absolute paths below with real ones. The workspace is the parent scope in which project IDs resolve. Avoid pointing it at your home directory.
 
 ```sh
-/opt/font-forge/bin/font-forge mcp --stdio --workspace /work/fonts
+/opt/nibfire/bin/nibfire mcp --stdio --workspace /work/fonts
 ```
 
 The client launches this command itself. No separate daemon, port or server token is expected. When run manually it may wait silently for input. Stop that test process before connecting. Under the [MCP stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), protocol messages use standard input and output. Send diagnostics to standard error, including messages from compiler subprocesses.
@@ -31,8 +31,8 @@ The client launches this command itself. No separate daemon, port or server toke
 Merge this table into your user configuration at `~/.codex/config.toml`. Start with only inspection enabled. Add the other tool names to the allowlist as you need them.
 
 ```toml
-[mcp_servers.font_forge]
-command = "/opt/font-forge/bin/font-forge"
+[mcp_servers.nibfire]
+command = "/opt/nibfire/bin/nibfire"
 args = ["mcp", "--stdio", "--workspace", "/work/fonts"]
 enabled_tools = ["inspect_project"]
 ```
@@ -46,8 +46,8 @@ Open **Settings → Developer → Edit Config**. Add the entry under the existin
 ```json
 {
   "mcpServers": {
-    "font_forge": {
-      "command": "/opt/font-forge/bin/font-forge",
+    "nibfire": {
+      "command": "/opt/nibfire/bin/nibfire",
       "args": ["mcp", "--stdio", "--workspace", "/work/fonts"]
     }
   }
@@ -60,7 +60,7 @@ Quit the app completely, reopen it and check the conversation’s connectors men
 
 1. Select Copilot in Chat. Run **Chat: Open Customizations** from the Command Palette.
 2. Under **MCP Servers**, add a server and choose **Command (stdio)**. Paste the launch command from the workspace section above.
-3. Name it `font_forge`. Choose the narrowest available scope for your work. Keep private machine paths out of shared settings.
+3. Name it `nibfire`. Choose the narrowest available scope for your work. Keep private machine paths out of shared settings.
 4. Check the resolved command before granting trust. Enable inspection in the chat tool picker. Verify that the host running the command can see both paths, especially with remote development.
 5. Disable or remove the server in the same customization view after use.
 

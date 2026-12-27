@@ -1,9 +1,9 @@
 # Local web proof desk
 
-Start in the root of a **trusted** workspace after [installing Font Forge](../README.md).
+Start in the root of a **trusted** workspace after [installing Nibfire](../README.md).
 
 ```sh
-font-forge web
+nibfire web
 ```
 
 Open the printed one-time link within five minutes on the same computer. Keep the terminal open. The local server uses a random loopback port. The launch secret is exchanged for a one-hour session, then removed from the address bar. To restart or open a new session, stop the process with Ctrl+C and launch it again. Keep the URL and terminal output private.

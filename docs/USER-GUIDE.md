@@ -13,11 +13,11 @@ Use eight original uppercase letters to decide whether one set of letter structu
 Choose a writable folder for your projects. Run the examples from that folder throughout. Start with an unused project name and original drawings. Keep records of who created the source and which permissions cover it. The engine's Apache-2.0 license alone does not document a font's redistribution rights.
 
 ```sh
-font-forge init mythic-uncial
-font-forge inspect mythic-uncial
+nibfire init mythic-uncial
+nibfire inspect mythic-uncial
 ```
 
-Check the project name, style list and coverage. For all printable ASCII and 22 precomposed accents, use `font-forge init study --extended` in the same workspace. The negative test below applies to the pilot. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
+Check the project name, style list and coverage. For all printable ASCII and 22 precomposed accents, use `nibfire init study --extended` in the same workspace. The negative test below applies to the pilot. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
 
 | Workspace path | What to do there |
 | --- | --- |
@@ -33,19 +33,19 @@ Keep a copy of your source before experimenting. Save the build ID alongside rev
 Build the Text cut first. Copy the returned `build_id` into the shell variable below, replacing the example placeholder. Stop on a failed command and read the diagnostic before proceeding.
 
 ```sh
-font-forge build mythic-uncial --style text
+nibfire build mythic-uncial --style text
 TEXT_ID='REPLACE_WITH_TEXT_BUILD_ID'
-font-forge validate mythic-uncial --style text --build-id "$TEXT_ID"
-font-forge specimen mythic-uncial --style text --build-id "$TEXT_ID"
+nibfire validate mythic-uncial --style text --build-id "$TEXT_ID"
+nibfire specimen mythic-uncial --style text --build-id "$TEXT_ID"
 ```
 
 Repeat for Display using the second build's own ID.
 
 ```sh
-font-forge build mythic-uncial --style display
+nibfire build mythic-uncial --style display
 DISPLAY_ID='REPLACE_WITH_DISPLAY_BUILD_ID'
-font-forge validate mythic-uncial --style display --build-id "$DISPLAY_ID"
-font-forge specimen mythic-uncial --style display --build-id "$DISPLAY_ID"
+nibfire validate mythic-uncial --style display --build-id "$DISPLAY_ID"
+nibfire specimen mythic-uncial --style display --build-id "$DISPLAY_ID"
 ```
 
 Expect a separate static font for each style. Open the proof locations returned by the specimen commands. Check that the reported project, style and build ID agree with your notes. Keep the generated files together so relative references still resolve.
@@ -67,7 +67,7 @@ For a controlled experiment, change only Display's stem width, for example from 
 
 ## Work in a terminal
 
-Run `font-forge tui` after initializing a project. At the prompt type one command per line. Start with `open mythic-uncial` if the workspace contains multiple projects.
+Run `nibfire tui` after initializing a project. At the prompt type one command per line. Start with `open mythic-uncial` if the workspace contains multiple projects.
 
 ```text
 display
@@ -85,13 +85,13 @@ Review the path, old value and new value before answering y. The proof command b
 
 ## Edit on the desktop
 
-Run `font-forge gui` on a machine with Tk and a graphical display. Select the project, Text and H. Choose **bridge/y** in **Shared coordinate** and change 336 to 350 on the 700-unit cap height. Watch the canvas as you type. Check that both ends of the bar meet the stems.
+Run `nibfire gui` on a machine with Tk and a graphical display. Select the project, Text and H. Choose **bridge/y** in **Shared coordinate** and change 336 to 350 on the 700-unit cap height. Watch the canvas as you type. Check that both ends of the bar meet the stems.
 
 Choose **Save**, inspect the paths and confirm. To discard unsaved adjustments choose **Reload**. Choose **Build proof** and open the reported HTML path. Switch to Display and repeat the proof. Use **Undo** to restore the prior source. For drag handles, curve controls and terminal previews see [the glyph editor guide](DESKTOP.md). Save changes to one file at a time.
 
 ## Review in a browser
 
-Run `font-forge web` and open the one-time address in the terminal. Use **Build both cuts** and compare the same sample at 14 and 72 px. The **Build ID** and **Source revision** controls identify the comparison. See [the web guide](WEB.md) for reviewing changes and recovering a stale session.
+Run `nibfire web` and open the one-time address in the terminal. Use **Build both cuts** and compare the same sample at 14 and 72 px. The **Build ID** and **Source revision** controls identify the comparison. See [the web guide](WEB.md) for reviewing changes and recovering a stale session.
 
 ![The browser comparing Text and Display at the same size](assets/web.png)
 
@@ -107,7 +107,7 @@ Check the source revision and diff locally. Reject a proposal that touches unrel
 
 | Symptom | Next step |
 | --- | --- |
-| Command unavailable | Activate the checkout’s virtual environment and check `font-forge --help`. |
+| Command unavailable | Activate the checkout’s virtual environment and check `nibfire --help`. |
 | Project missing or name already used | Check the workspace root and inspect the existing project before creating another. Preserve existing work. |
 | Style file rejected | Locate the reported field, check indentation and units, and restore the last valid value. |
 | Empty S, open R or filled O | Stop the review. Inspect the shared curve or counter geometry, then rebuild both cuts. |

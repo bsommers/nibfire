@@ -1,7 +1,8 @@
-![Font Forge — geometric F logo and project name drawn with the Display cut](docs/assets/logo.svg)
+![Nibfire — pen nib logo and project name drawn with the Display cut](docs/assets/logo.svg)
 
-[![Tests](https://github.com/bsommers/font-forge/actions/workflows/docs.yml/badge.svg)](https://github.com/bsommers/font-forge/actions/workflows/docs.yml)
+[![Tests](https://github.com/bsommers/nibfire/actions/workflows/docs.yml/badge.svg)](https://github.com/bsommers/nibfire/actions/workflows/docs.yml)
 [![License](https://img.shields.io/badge/license-Apache_2.0-67f4db)](LICENSE)
+[![Font license](https://img.shields.io/badge/Mythic_Uncial-OFL_1.1-ff8248)](src/nibfire/OFL.txt)
 [![Python](https://img.shields.io/badge/Python-3.13-65baff)](pyproject.toml)
 
 **A local type design workbench for people and AI assistants.** Draw a letter once, adjust its weight and spacing in two style recipes, and compare the resulting fonts. Ask an assistant for a diff. Keep the decision to save it in your hands.
@@ -12,18 +13,24 @@
 
 The **NORTH STAR** comparison comes from two compiled TrueType files. Look at the opening in the R and the feet of the H. Display increases stem width from 68 to 118 design units and gives its serifs more room.
 
+![Kerning proof for AVATAR, To, Wa and Yo in Text and Display](docs/assets/spacing.png)
+
+Mythic Uncial has 42 kerning pairs. Compare the space below the T with the space between the diagonals in AV. HarfBuzz positions the letters in these specimens using the same OpenType tables you get in the fonts.
+
 ## Quick start
 
 Use a trusted local POSIX workspace. The tested setup is Linux with Python 3.13 and [uv](https://docs.astral.sh/uv/). The desktop editor also needs Tk and a display.
 
 ```sh
-git clone https://github.com/bsommers/font-forge.git
-cd font-forge
+git clone https://github.com/bsommers/nibfire.git
+cd nibfire
 uv sync --locked --python 3.13
 source .venv/bin/activate
-font-forge init mythic-uncial --extended
-font-forge web
+nibfire init mythic-uncial --extended
+nibfire web
 ```
+
+Upgrading an existing checkout? Run `uv sync --locked` and skip initialization for existing projects. The original `font-forge` command and public `from font_forge import Workspace, ForgeError` imports still work. See the [migration notes](docs/MIGRATION.md) for updating the starter.
 
 Open the private address printed in the terminal and choose **Build both cuts**. Try `North Star 42`. Change the Display stem width to 112, review the diff and rebuild. Stop the local server with Ctrl+C.
 
@@ -32,10 +39,10 @@ For a reproducible pair of self-contained HTML specimens, run `python scripts/de
 Prefer a terminal? Run these in the same directory with the virtual environment active.
 
 ```sh
-font-forge inspect mythic-uncial
-font-forge build mythic-uncial --style text --json
-font-forge build mythic-uncial --style display --json
-font-forge tui
+nibfire inspect mythic-uncial
+nibfire build mythic-uncial --style text --json
+nibfire build mythic-uncial --style display --json
+nibfire tui
 ```
 
 At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in your browser. Each build keeps a UFO 3 source export, static TTF and checksummed manifest in `output/<build_id>/`. Back up the editable files in `projects/`. Both directories are ignored by this checkout.
@@ -44,11 +51,11 @@ At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in 
 
 | Interface | Try it |
 | --- | --- |
-| [Desktop](docs/DESKTOP.md) | `font-forge gui` lets you drag a control point or set its coordinates. |
-| [Web](docs/WEB.md) | `font-forge web` compares two fonts at the same size. |
-| [Terminal](docs/USER-GUIDE.md#work-in-a-terminal) | `font-forge tui` offers a keyboard-only command loop. |
+| [Desktop](docs/DESKTOP.md) | `nibfire gui` lets you drag a control point or set its coordinates. |
+| [Web](docs/WEB.md) | `nibfire web` compares two fonts at the same size. |
+| [Terminal](docs/USER-GUIDE.md#work-in-a-terminal) | `nibfire tui` offers a keyboard-only command loop. |
 | [CLI](docs/EDITING.md) | Preview, apply and undo a revision-checked edit. |
-| [Python](docs/API.md) | Script a batch build with `font_forge.Workspace`. |
+| [Python](docs/API.md) | Script a batch build with `nibfire.Workspace`. |
 | [MCP](docs/MCP.md) | Connect Codex, Claude Desktop or VS Code over stdio. Five tools can inspect, build, validate, proof and propose changes. |
 
 ![Local proof desk showing both HERO STONE cuts at 72 pixels and the Display stem width control](docs/assets/web.png)
@@ -69,4 +76,4 @@ Regenerate the gallery with `uv run python scripts/gallery.py` and Inkscape. The
 
 Early developer preview. The starter is an original drawing exercise. It still needs optical spacing, more kerning pairs and language coverage review. Numeric editing covers a subset of the source format. There is no arbitrary font importer or hosted service. Work only with trusted projects. See [security limits](docs/SECURITY.md), [current status](docs/STATE.md) and [contributing](CONTRIBUTING.md).
 
-This project is independent of the [FontForge editor](https://fontforge.org/). Original project work uses [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for upstream tooling. Record rights for each font family separately before distribution.
+This project is independent of the [FontForge editor](https://fontforge.org/). Nibfire software uses [Apache 2.0](LICENSE). Mythic Uncial font sources and binaries use the [SIL Open Font License 1.1](src/nibfire/OFL.txt). Keep OFL.txt with the fonts. See [NOTICE](NOTICE) for attribution.

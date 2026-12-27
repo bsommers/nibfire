@@ -16,7 +16,7 @@ class CommandTests(unittest.TestCase):
 
     def invoke(self, *args, status=0):
         result = subprocess.run(
-            [sys.executable, "-m", "font_forge.cli", *args],
+            [sys.executable, "-m", "nibfire.cli", *args],
             check=False,
             cwd=self.root,
             text=True,

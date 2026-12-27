@@ -81,9 +81,9 @@
       "product"
     ],
     "files": [
-      "src/font_forge/engine.py",
-      "src/font_forge/source.py",
-      "src/font_forge/drawing.py"
+      "src/nibfire/engine.py",
+      "src/nibfire/source.py",
+      "src/nibfire/drawing.py"
     ],
     "decisions": [],
     "blockers": [],
@@ -110,7 +110,7 @@
       "product"
     ],
     "files": [
-      "src/font_forge/engine.py"
+      "src/nibfire/engine.py"
     ],
     "decisions": [],
     "blockers": [],
@@ -137,7 +137,7 @@
       "product"
     ],
     "files": [
-      "src/font_forge/edits.py"
+      "src/nibfire/edits.py"
     ],
     "decisions": [],
     "blockers": [],
@@ -164,7 +164,7 @@
       "product"
     ],
     "files": [
-      "src/font_forge/server.py"
+      "src/nibfire/server.py"
     ],
     "decisions": [],
     "blockers": [],
@@ -191,8 +191,8 @@
       "product"
     ],
     "files": [
-      "src/font_forge/clients.py",
-      "src/font_forge/web.py"
+      "src/nibfire/clients.py",
+      "src/nibfire/web.py"
     ],
     "decisions": [],
     "blockers": [],
@@ -220,8 +220,8 @@
       "product"
     ],
     "files": [
-      "src/font_forge/package.py",
-      "src/font_forge/repertoire.py"
+      "src/nibfire/package.py",
+      "src/nibfire/repertoire.py"
     ],
     "decisions": [],
     "blockers": [],
