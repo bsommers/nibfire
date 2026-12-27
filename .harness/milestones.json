@@ -347,5 +347,89 @@
       "Local POSIX workspaces, Latin reference family"
     ],
     "remaining": []
+  },
+  "M13": {
+    "objective": "Reusable family definitions",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M12"
+    ],
+    "deliverables": [
+      "Reusable family definitions"
+    ],
+    "acceptance": [
+      "AC-013"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/families.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Latin profiles only"
+    ],
+    "remaining": []
+  },
+  "M14": {
+    "objective": "Multilingual letter coverage",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M13"
+    ],
+    "deliverables": [
+      "Multilingual letter coverage"
+    ],
+    "acceptance": [
+      "AC-014"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/coverage.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Latin profiles only"
+    ],
+    "remaining": []
+  },
+  "M15": {
+    "objective": "Rillmark reference family",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M14"
+    ],
+    "deliverables": [
+      "Rillmark reference family"
+    ],
+    "acceptance": [
+      "AC-015"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/rillmark.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Latin profiles only"
+    ],
+    "remaining": []
   }
 }

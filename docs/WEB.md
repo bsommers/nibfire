@@ -10,7 +10,7 @@ Open the printed one-time link within five minutes on the same computer. Keep th
 
 ## Compare two cuts
 
-1. In an empty workspace choose **Create starter project**. Accept `mythic-uncial` or use another lowercase project ID. For existing projects use the selector in the header.
+1. In an empty workspace choose **Create starter project**. Choose Mythic Uncial or Rillmark, check **Extended Latin repertoire** for lowercase and accents, and enter a unique lowercase project ID. Expand **Core letter coverage by language** after creation to inspect missing letters. For existing projects use the selector in the header.
 2. The desk compiles Text and Display from the same revision, validates the binaries and loads them directly in the browser. Wait for **Both builds validated**. The initial proof reads HERO STONE at 72 px.
 3. Try NORTH SEA and use the size slider to compare both at 14 px. Change the size with arrow keys when the slider has focus. Watch the inside of O and the shape of S. The desk hides unsupported samples and lists missing characters.
 4. Expand **Source revision** and the two **Build ID** entries to copy the full identifiers into review notes. The generated files live under `output/<build_id>/`. Changes to sample text or zoom use the loaded fonts. Select **Build both cuts** to repeat compilation and shaping for your current sample.

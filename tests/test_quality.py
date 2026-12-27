@@ -47,15 +47,21 @@ class QualityTests(unittest.TestCase):
             self.w.quality("study", "text", build.build_id, text="Ж")
 
     def test_reference_rasters(self):
-        for style in self.project.styles:
-            build = self.w.build_font("study", style)
-            data = (self.w.root / build.manifest).with_name("font.ttf").read_bytes()
-            for size in (14, 72):
-                current = render(data, SAMPLE, size)
-                path = Path(__file__).parent / "fixtures" / f"{style}-{size}.png"
-                with Image.open(path) as expected:
-                    self.assertEqual(expected.size, current.size)
-                    self.assertEqual(compare(expected, current)[0], 0, path.name)
+        for family, prefix in [("mythic-uncial", ""), ("rillmark", "rillmark-")]:
+            project = self.w.init(family, family=family, extended=True)
+            for style in project.styles:
+                build = self.w.build_font(family, style)
+                data = (self.w.root / build.manifest).with_name("font.ttf").read_bytes()
+                for size in (14, 72):
+                    current = render(data, SAMPLE, size)
+                    path = (
+                        Path(__file__).parent
+                        / "fixtures"
+                        / f"{prefix}{style}-{size}.png"
+                    )
+                    with Image.open(path) as expected:
+                        self.assertEqual(expected.size, current.size)
+                        self.assertEqual(compare(expected, current)[0], 0, path.name)
 
     def test_bakery_unavailable(self):
         with (

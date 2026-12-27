@@ -1,5 +1,9 @@
 # Project state
 
+## v0.4 development
+
+The new milestones introduce [reusable starters](FAMILIES.md), six [letter profiles](COVERAGE.md) and Rillmark. The extended Mythic Uncial revision matches v0.3. Tests exercise eleven MCP tools, family-specific attribution and proof rasters for both cuts of both families. Printed reading trials, host-specific MCP checks and rights review for separate font publication remain open.
+
 ## v0.3.0
 
 Mythic Uncial remains the reference family. See the [release notes](RELEASE-0.3.md) and [quality checks](QUALITY.md) for the current scope. The SDK exercises ten tools. Host-specific discovery, accessibility and printed proofs still need manual review.

@@ -4,7 +4,9 @@ CON-001 All adapters call one application service. Only local callers may create
 
 | Operation | Arguments | Success | Authority |
 | --- | --- | --- | --- |
-| init | project, optional extended | project, revision, styles and coverage | local user, create only |
+| families | none | family IDs mapped to names | read only |
+| coverage | project, language | core letters and gaps | read only |
+| init | project, optional family and extended | project, revision, styles and coverage | local user, create only |
 | inspect_project | project | revision, styles, coverage and diagnostics | read |
 | build_font | project, style, optional revision | build_id, revision and manifest | bounded worker, output only |
 | validate_font | build_id | passed, diagnostics and coverage | read build, write report |
@@ -15,7 +17,7 @@ CON-001 All adapters call one application service. Only local callers may create
 | undo or redo | project, revision | restored revision and reverse reference | local write access |
 | package (CLI) | project, revision, rights | review archive path, builds and SHA-256 | local files only |
 
-The [CLI](USER-GUIDE.md) maps inspect, build, validate and specimen to the corresponding service calls. A project or style mismatch with a build fails before processing. Specimen defaults to HERO STONE at 14 and 72 px. The [MCP subset](MCP.md) exposes inspect, build, validate, render, propose and five [glyph workflows](MCP.md). See [editing](EDITING.md) for /drawing and /components paths. TUI supports numeric edits and report navigation. Desktop adds drawing. Web provides local comparisons and reviewed edits. None of these interfaces publish.
+The [CLI](USER-GUIDE.md) maps inspect, build, validate and specimen to the corresponding service calls. A project or style mismatch with a build fails before processing. Specimen defaults to HERO STONE at 14 and 72 px. The [MCP subset](MCP.md) exposes inspect, check_coverage, build, validate, render, propose and five [glyph workflows](MCP.md). See [editing](EDITING.md) for /drawing and /components paths. TUI supports numeric edits and report navigation. Desktop adds drawing. Web provides local comparisons and reviewed edits. None of these interfaces publish.
 
 Use lowercase text or display as style IDs. Revision and build IDs are opaque strings scoped to the workspace. Treat them as lookup keys, never paths. Resolve a missing build revision argument by snapshotting the current source and returning its revision. To compare cuts, pin or compare revisions. Patch paths address allowlisted fields of the logical project, for example `/display/stroke/stem_width`. Each change replaces one existing value. Validate the complete proposal atomically. Reject duplicate targets and stale revisions. Applying requires a new revision check and the exact reviewed diff.
 

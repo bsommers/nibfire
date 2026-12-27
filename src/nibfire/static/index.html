@@ -32,7 +32,8 @@
         <article id="display"><div class="row"><h2>Display</h2><small></small></div><p></p><details><summary>Build ID</summary><code></code></details></article>
       </div>
       <div id="waiting">Build the current revision to see both cuts.</div>
-      <p class="hint">Coverage · <span id="coverage"></span> and space</p>
+      <details><summary>Core letter coverage by language</summary><ul id="profiles"></ul>
+      <p class="hint">Mapped characters · <span id="coverage"></span></p></details>
     </section>
     <aside>
       <small>DESIGN CONTROLS</small><h2 id="family"></h2>
@@ -53,8 +54,9 @@
   </div>
 </main>
 <dialog id="newProject">
-  <h2>Create a project</h2><p>Start from the Mythic Uncial pilot family.</p>
-  <form id="init"><label>Project ID<input id="newName" value="mythic-uncial" required pattern="[a-z][a-z0-9\-]{0,62}" maxlength="63"></label>
+  <h2>Create a project</h2>
+  <form id="init"><label>Starter family<select id="starter"></select></label>
+  <label><input type="checkbox" id="extended"> Extended Latin repertoire</label><label>Project ID<input id="newName" value="mythic-uncial" required pattern="[a-z][a-z0-9\-]{0,62}" maxlength="63"></label>
   <div class="tools"><button type="button" id="cancel">Cancel</button><button class="primary">Create project</button></div></form>
 </dialog>
 <dialog id="confirm"><h2>Review source edit</h2><p id="difference"></p><p>Saving normalizes the edited file and removes comments.</p>

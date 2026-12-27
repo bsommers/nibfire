@@ -138,3 +138,10 @@ class CommandTests(unittest.TestCase):
     def test_extended_starter(self):
         created = self.request("init", "sample", "--extended", "--json")
         self.assertEqual(created["coverage"][:95], [chr(n) for n in range(32, 127)])
+
+    def test_family_coverage(self):
+        self.assertEqual(self.request("families", "--json")["rillmark"], "Rillmark")
+        self.request("init", "study", "--family", "rillmark", "--extended", "--json")
+        report = self.request("coverage", "study", "--language", "de", "--json")
+        self.assertEqual(report["missing_characters"], ["ß", "ẞ"])
+        self.request("coverage", "study", "--language", "unknown", "--json", status=2)

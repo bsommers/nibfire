@@ -19,7 +19,14 @@ from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables.ttProgram import Program
 
 from .errors import ForgeError
-from .licensing import COPYRIGHT, LICENSE_TEXT, LICENSE_URL, OFL
+from .families import DEFAULT
+from .licensing import (
+    LICENSE_URL,
+    OFL,
+    copyright_notice,
+    license_for_notice,
+    license_text,
+)
 
 
 @dataclass(frozen=True)
@@ -56,7 +63,7 @@ def make_ufo(document, style):
     info.familyName = style["family"]
     info.styleName = style["style"]
     if document.get("license") == OFL:
-        info.copyright = COPYRIGHT
+        info.copyright = copyright_notice(document.get("family_id", DEFAULT))
         info.openTypeNameLicense = "This Font Software is licensed under the SIL Open Font License, Version 1.1."
         info.openTypeNameLicenseURL = LICENSE_URL
         info.versionMajor = 0
@@ -194,14 +201,24 @@ def inventory(directory):
     return entries
 
 
-def is_ofl(data):
+def font_family(data):
+    with TTFont(BytesIO(data)) as binary:
+        return binary["name"].getDebugName(1)
+
+
+def font_license(data):
+    """Return bundled OFL bytes only for recognized attribution and license records."""
     with TTFont(BytesIO(data)) as binary:
         names = binary["name"]
-        return (
-            names.getDebugName(0) == COPYRIGHT
-            and names.getDebugName(14) == LICENSE_URL
-            and "SIL Open Font License" in (names.getDebugName(13) or "")
-        )
+        if names.getDebugName(14) == LICENSE_URL and "SIL Open Font License" in (
+            names.getDebugName(13) or ""
+        ):
+            return license_for_notice(names.getDebugName(0))
+    return None
+
+
+def is_ofl(data):
+    return font_license(data) is not None
 
 
 def read_build(root, build_id, project=None, style=None):
@@ -225,10 +242,9 @@ def read_build(root, build_id, project=None, style=None):
     require(inventory(folder) == manifest["artifacts"], "Artifact changed")
     data = (folder / "font.ttf").read_bytes()
     if manifest.get("license") == OFL:
-        require(
-            (folder / "OFL.txt").read_bytes() == LICENSE_TEXT, "License text mismatch"
-        )
-        require(is_ofl(data), "Missing OFL attribution")
+        expected = license_text(manifest.get("family_id", DEFAULT))
+        require((folder / "OFL.txt").read_bytes() == expected, "License text mismatch")
+        require(font_license(data) == expected, "Missing OFL attribution")
     coverage = check_binary(data, manifest["family"], manifest["codepoints"])
     return data, Validation(build_id, True, [], coverage)
 
@@ -239,7 +255,9 @@ def compile_cut(root, project, style, revision, document, recipe):
     with TemporaryDirectory(dir=out) as temp:
         stage = Path(temp)
         if document.get("license") == OFL:
-            (stage / "OFL.txt").write_bytes(LICENSE_TEXT)
+            (stage / "OFL.txt").write_bytes(
+                license_text(document.get("family_id", DEFAULT))
+            )
         font.save(stage / "font.ufo")
         ufoLib2.Font.open(stage / "font.ufo", lazy=False)
         args = [
@@ -316,6 +334,8 @@ def compile_cut(root, project, style, revision, document, recipe):
             "warnings": [],
             "artifacts": inventory(stage),
         }
+        if "family_id" in document:
+            manifest["family_id"] = document["family_id"]
         raw = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
         (stage / "manifest.json").write_bytes(raw)
         build_id = digest(raw)

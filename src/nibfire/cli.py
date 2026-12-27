@@ -6,7 +6,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import ForgeError, Workspace
+from . import ForgeError, Workspace, languages
+from .families import DEFAULT
 
 _EXIT_CODES = {
     "INVALID_SOURCE": 2,
@@ -23,6 +24,8 @@ _EXIT_CODES = {
 }
 
 _COMMANDS = {
+    "families": "list available starter families",
+    "coverage": "audit core letters by language",
     "init": "create a starter project without overwriting an existing one",
     "inspect": "show the source revision, styles and character coverage",
     "build": "compile a static UFO and TrueType font",
@@ -77,8 +80,15 @@ def _parse(argv):
             allow_abbrev=False,
             help=help_text,
         )
+        if name == "families":
+            continue
+        if name == "coverage":
+            command.add_argument("--language", choices=languages(), required=True)
         command.add_argument("project", help="project ID under projects/")
         if name == "init":
+            command.add_argument(
+                "--family", default=DEFAULT, choices=Workspace.families()
+            )
             command.add_argument(
                 "--extended",
                 action="store_true",
@@ -160,14 +170,14 @@ def _run(args):
         getattr(clients, name)(Path.cwd())
         return
 
+    if name == "families":
+        return Workspace.families()
     project = args.project
     with Workspace(Path.cwd()) as workspace:
         if name == "init":
-            return (
-                workspace.init(project, extended=True)
-                if args.extended
-                else workspace.init(project)
-            )
+            return workspace.init(project, extended=args.extended, family=args.family)
+        if name == "coverage":
+            return workspace.coverage(project, args.language)
         if name == "inspect":
             return workspace.inspect_project(project)
         if name == "build":
@@ -217,7 +227,7 @@ def main(argv=None):
         result = _run(args)
         if args.command not in _COMMANDS:
             return 0
-        data = asdict(result)
+        data = result if isinstance(result, dict) else asdict(result)
     except ForgeError as exc:
         error = exc
     except KeyboardInterrupt:

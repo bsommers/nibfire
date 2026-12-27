@@ -69,3 +69,6 @@ dialog .tools {justify-content:flex-end; margin-top:20px}
   .controls,article,aside {padding:16px}
   main {margin-top:22px}
 }
+
+label input[type=checkbox] {display:inline-block;width:auto;margin-right:8px}
+#profiles {line-height:1.7;overflow-wrap:anywhere}

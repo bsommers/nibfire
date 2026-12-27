@@ -4,6 +4,8 @@ Keep each project in `projects/<project>/`. A project ID matches `[a-z][a-z0-9-]
 
 ## Shared drawing
 
+Existing drawings without `family_id` retain Mythic Uncial attribution. Rillmark stores `"family_id": "rillmark"` alongside `"license": "OFL-1.1"`. Both participate in the revision. Recipe family names are editable labels. Keep the starter identity intact.
+
 The following excerpt from `glyphs.json` illustrates H. Coordinates are design units, positive up from baseline zero. An ID belongs to a primitive within a glyph. A Unicode scalar may map to only one default glyph. The optional E.ss01 uses null for its Unicode value.
 
 ```json
@@ -30,7 +32,7 @@ The loader requires the eight pilot records and accepts further printable ASCII 
 
 A stroke primitive has an id, type stroke, start coordinate and segments. Each segment contains one endpoint for a line or two control points and an endpoint for a cubic. A final endpoint equal to the start closes the stroke. The engine expands strokes using the cut's horizontal and vertical widths. A cubic primitive instead describes a closed filled shape with a boolean hole flag.
 
-The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. 90 starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
+The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. 90 Mythic Uncial starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
 
 ## Style recipe
 

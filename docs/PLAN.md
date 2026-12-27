@@ -36,3 +36,11 @@ M10 Edit curves, snap to guides, reuse components and preserve history.
 M11 Review AI proposals with visual comparisons.
 
 M12 Verify the v0.3 distribution and both reference cuts.
+
+## v0.4 · Type-family expansion
+
+M13 follows M12. Extract a registry of trusted family definitions and route initialization through it. AC-013 requires the unchanged Mythic Uncial revision and rejection of unknown IDs before writes.
+
+M14 follows the registry work. Compare project coverage with explicit Latin language profiles in Python, CLI and MCP. AC-014 requires exact missing characters and rejection of unknown languages. Profile research and family drawing can proceed independently.
+
+M15 integrates both slices. Add Rillmark, proof both cuts, check family attribution and run pixel and FontBakery checks for both families. AC-015 blocks completion on any wrong attribution, rendering regression or profile failure. Run codex-harness verify for all three slices. Font publication remains a separate maintainer decision.

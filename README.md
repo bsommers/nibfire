@@ -2,12 +2,26 @@
 
 [![Tests](https://github.com/bsommers/nibfire/actions/workflows/docs.yml/badge.svg)](https://github.com/bsommers/nibfire/actions/workflows/docs.yml)
 [![License](https://img.shields.io/badge/license-Apache_2.0-67f4db)](LICENSE)
-[![Font license](https://img.shields.io/badge/Mythic_Uncial-OFL_1.1-ff8248)](src/nibfire/OFL.txt)
+[![Font license](https://img.shields.io/badge/Starter_fonts-OFL_1.1-ff8248)](src/nibfire/OFL.txt)
 [![Python](https://img.shields.io/badge/Python-3.13-65baff)](pyproject.toml)
 
 **A local type design workbench for people and AI assistants.** Draw a letter once, adjust its weight and spacing in two style recipes, and compare the resulting fonts. Ask an assistant for a diff. Keep the decision to save it in your hands.
 
 [Quick start](#quick-start) · [Designer guide](docs/USER-GUIDE.md) · [Python](docs/API.md) · [MCP setup](docs/MCP.md) · [All documentation](docs/INDEX.md)
+
+## Two reference families · v0.4 development
+
+**Rillmark** pairs circular bowls with low crossbars. **Mythic Uncial** keeps its flared terminals and carved Display cut. [Compare the families](docs/FAMILIES.md) or [audit six Latin letter profiles](docs/COVERAGE.md).
+
+![Orbit 42 Café Mañana rendered in both families and cuts](docs/assets/families.png)
+
+```sh
+nibfire families
+nibfire init signs --family rillmark --extended
+nibfire coverage signs --language es
+```
+
+### Mythic Uncial
 
 ![NORTH STAR in Mythic Uncial Text and Display, each followed by a smaller proof line](docs/assets/specimen.png)
 
@@ -58,9 +72,9 @@ At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in 
 | [Terminal](docs/USER-GUIDE.md#work-in-a-terminal) | `nibfire tui` offers a keyboard-only command loop. |
 | [CLI](docs/EDITING.md) | Preview, apply, undo and redo a revision-checked edit. |
 | [Python](docs/API.md) | Script a batch build with `nibfire.Workspace`. |
-| [MCP](docs/MCP.md) | Connect Codex, Claude Desktop or VS Code over stdio. Ten tools include glyph proposals, PNG previews, critique and variant comparison. |
+| [MCP](docs/MCP.md) | Connect Codex, Claude Desktop or VS Code over stdio. Eleven tools include letter coverage, glyph proposals, PNG previews, critique and variant comparison. |
 
-![Local proof desk showing both HERO STONE cuts at 72 pixels and the Display stem width control](docs/assets/web.png)
+![Local proof desk showing both Rillmark cuts at 72 pixels and the Display stem width control](docs/assets/web.png)
 
 ## Inside the starter
 
@@ -78,4 +92,4 @@ Regenerate the gallery with `uv run python scripts/gallery.py` and Inkscape. The
 
 Early developer preview. The starter is an original drawing exercise. It still needs optical spacing, more kerning pairs and language coverage review. Numeric editing covers a subset of the source format. There is no arbitrary font importer or hosted service. Work only with trusted projects. See [security limits](docs/SECURITY.md), [current status](docs/STATE.md) and [contributing](CONTRIBUTING.md).
 
-This project is independent of the [FontForge editor](https://fontforge.org/). Nibfire software uses [Apache 2.0](LICENSE). Mythic Uncial font sources and binaries use the [SIL Open Font License 1.1](src/nibfire/OFL.txt). Keep OFL.txt with the fonts. See [NOTICE](NOTICE) for attribution.
+This project is independent of the [FontForge editor](https://fontforge.org/). Nibfire software uses [Apache 2.0](LICENSE). Mythic Uncial and Rillmark font sources and binaries use the [SIL Open Font License 1.1](src/nibfire/OFL.txt). Keep OFL.txt with the fonts. See [NOTICE](NOTICE) for attribution.

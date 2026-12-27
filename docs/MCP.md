@@ -1,6 +1,6 @@
 # Connect an AI assistant to Nibfire
 
-The local Model Context Protocol (MCP) server exposes ten workspace operations over standard input and output. The implementation uses the [official Python SDK](https://github.com/modelcontextprotocol/python-sdk). The SDK integration test exercises the protocol directly. The three host configurations below are setup examples and still need manual checks in each client.
+The local Model Context Protocol (MCP) server exposes eleven workspace operations over standard input and output. The implementation uses the [official Python SDK](https://github.com/modelcontextprotocol/python-sdk). The SDK integration test exercises the protocol directly. The three host configurations below are setup examples and still need manual checks in each client.
 
 This workflow lets an assistant build two cuts from one project, check each result and explain the differences. A designer reviews proposed edits locally. See [contracts](CONTRACTS.md) for the shared operations and [security](SECURITY.md) for limits.
 
@@ -80,6 +80,7 @@ Successful tools return the result as both structured content and JSON text. Wor
 
 | Tool | Arguments | What to check |
 | --- | --- | --- |
+| `check_coverage` | `{"project":"mythic-uncial","language":"es"}` | [Core letters](COVERAGE.md), missing scalars and sample phrase |
 | `inspect_project` | `{"project":"mythic-uncial"}` | Revision, style names and coverage |
 | `build_font` | `{"project":"mythic-uncial","style":"text"}` | Capture the returned `build_id`, here `b1`. Supply the inspected `revision` as an optional argument to pin the build |
 | `build_font` | `{"project":"mythic-uncial","style":"display"}` | Capture the second ID, here `b2`. Check source revisions match |

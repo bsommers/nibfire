@@ -13,7 +13,8 @@ from fontTools.ttLib import woff2
 
 from . import engine, source
 from .errors import ForgeError
-from .licensing import LICENSE_TEXT, OFL
+from .families import DEFAULT
+from .licensing import OFL, license_for_notice, license_text
 
 
 @dataclass(frozen=True)
@@ -91,7 +92,9 @@ def _webfont(ttf, metadata, coverage):
     )
     if metadata.get("license") == OFL:
         engine.require(
-            engine.is_ofl(decoded.getvalue()), "WOFF2 lost its license metadata"
+            engine.font_license(decoded.getvalue())
+            == license_text(metadata.get("family_id", DEFAULT)),
+            "WOFF2 lost its license metadata",
         )
     return encoded.getvalue()
 
@@ -118,8 +121,11 @@ def prepare(workspace, project, revision, rights):
     files = {"rights.json": _json(record)}
     if drawing.get("license") == OFL:
         if record["license"] != OFL:
-            raise ForgeError("INVALID_SOURCE", "Mythic Uncial requires OFL-1.1")
-        files["OFL.txt"] = LICENSE_TEXT
+            raise ForgeError("INVALID_SOURCE", "This starter requires OFL-1.1")
+        files["OFL.txt"] = license_text(drawing.get("family_id", DEFAULT))
+        attributed = license_for_notice(record["notices"].strip())
+        if attributed is not None and attributed != files["OFL.txt"]:
+            raise ForgeError("INVALID_SOURCE", "Notice belongs to another starter")
     builds = {}
     for style in ("text", "display"):
         build = workspace.build_font(project, style, revision=revision)

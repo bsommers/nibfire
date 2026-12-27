@@ -140,6 +140,28 @@ def main():
                 WHITE if not i else "#ffaf78",
             )
         save(DOCS / "spacing.svg", page(1200, 390, spacing))
+        w.init("rillmark", family="rillmark", extended=True)
+        study = label(52, 54, 20, "NIBFIRE   /   TWO FAMILIES     +     ONE PROOF")
+        for i, (name, starter_font, style) in enumerate(
+            [
+                ("MYTHIC UNCIAL", text, "text"),
+                ("MYTHIC UNCIAL", display, "display"),
+                ("RILLMARK", None, "text"),
+                ("RILLMARK", None, "display"),
+            ]
+        ):
+            font = starter_font or TTFont(
+                (w.root / w.build_font("rillmark", style).manifest).with_name(
+                    "font.ttf"
+                )
+            )
+            base = 185 + i * 153
+            color = BLUE if starter_font else "#ffaf78"
+            study += label(52, base - 82, 17, f"{name}    /    {style.upper()}", color)
+            study += word(font, "Orbit 42   Café   Mañana", 49, base, 69)
+            if not starter_font:
+                font.close()
+        save(DOCS / "families.svg", page(1200, 710, study))
         text.close()
         display.close()
 

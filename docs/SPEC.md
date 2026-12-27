@@ -42,4 +42,4 @@ After the proof, extend to A–Z, a–z, digits, punctuation and explicitly list
 
 ## Scope decisions
 
-First deliver local static builds. Defer variable axes until interpolation tests exist. Defer importing arbitrary binary fonts, hosted collaboration, remote MCP, automatic publishing, autonomous source changes and model training. Nibfire is the application name and Mythic Uncial is the current type family. See [acceptance](ACCEPTANCE.md) for measurable gates.
+First deliver local static builds. Defer variable axes until interpolation tests exist. Defer importing arbitrary binary fonts, hosted collaboration, remote MCP, automatic publishing, autonomous source changes and model training. Nibfire is the application name and Mythic Uncial and Rillmark are the reference families. See [acceptance](ACCEPTANCE.md) for measurable gates.

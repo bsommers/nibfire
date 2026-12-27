@@ -14,6 +14,7 @@ from fontTools.ttLib import TTFont
 
 from nibfire import ForgeError, Workspace
 from nibfire.cli import main
+from nibfire.licensing import starter_rights
 from nibfire.package import prepare
 
 
@@ -61,6 +62,37 @@ class PackageTests(unittest.TestCase):
         rights.write_text(json.dumps({**record, "license": "Apache-2.0"}))
         with self.assertRaisesRegex(ForgeError, "requires OFL"):
             prepare(self.workspace, "starter", project.revision, rights)
+
+    def test_rillmark_keeps_attribution_after_rename(self):
+        self.workspace.init("trial", family="rillmark")
+        folder = self.root / "projects/trial"
+        rights = folder / "rights.json"
+        record = json.loads(rights.read_bytes())
+        for field in ("creator", "source", "notices"):
+            self.assertIn("Rillmark", record[field])
+        for style in ("text", "display"):
+            path = folder / f"{style}.yaml"
+            path.write_text(path.read_text().replace("Rillmark", "New Label"))
+        revision = self.workspace.inspect_project("trial").revision
+        rights.write_text(json.dumps(starter_rights(revision, "mythic-uncial")))
+        with self.assertRaisesRegex(ForgeError, "another starter"):
+            prepare(self.workspace, "trial", revision, rights)
+        rights.write_text(json.dumps({**record, "revision": revision}))
+        package = prepare(self.workspace, "trial", revision, rights)
+        with ZipFile(self.root / package.location) as archive:
+            notice = record["notices"].encode()
+            self.assertIn(notice, archive.read("OFL.txt"))
+            self.assertEqual(archive.read("OFL.txt"), (folder / "OFL.txt").read_bytes())
+            for style in ("text", "display"):
+                manifest = json.loads(archive.read(f"{style}/manifest.json"))
+                self.assertEqual(manifest["family_id"], "rillmark")
+                self.assertIn("New Label", manifest["family"])
+                self.assertIn(notice, archive.read(f"{style}/proof.html"))
+                for ext in ("ttf", "woff2"):
+                    with TTFont(BytesIO(archive.read(f"{style}/font.{ext}"))) as font:
+                        self.assertEqual(
+                            font["name"].getDebugName(0), record["notices"]
+                        )
 
     def test_reproducible_second_family(self):
         self.rights.write_text(json.dumps(self.record))

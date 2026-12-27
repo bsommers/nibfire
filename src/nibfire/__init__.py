@@ -8,10 +8,12 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import engine, source
+from .coverage import languages, report
 from .errors import ForgeError
-from .licensing import LICENSE_TEXT, OFL
+from .families import DEFAULT, catalog
+from .licensing import OFL
 
-__all__ = ["ForgeError", "Workspace"]
+__all__ = ["ForgeError", "Workspace", "languages"]
 
 
 @dataclass(frozen=True)
@@ -40,8 +42,15 @@ class Workspace:
     def __exit__(self, *exc):
         pass
 
-    def init(self, project, *, extended=False):
-        source.create(self.root, project, extended=extended)
+    @staticmethod
+    def families():
+        return catalog()
+
+    def coverage(self, project, language):
+        return report(self.inspect_project(project).coverage, language)
+
+    def init(self, project, *, extended=False, family=DEFAULT):
+        source.create(self.root, project, extended=extended, family=family)
         return self.inspect_project(project)
 
     def inspect_project(self, project):
@@ -88,7 +97,7 @@ p{{font-family:Proof;white-space:pre-wrap}}small{{color:#70ead7}}</style>
 <p style="font-size:72px;font-feature-settings:'ss01' 1">{escape(text)}</p>"""
         output = engine.output_dir(self.root)
         if engine.is_ofl(data):
-            body += f"<details><summary>Mythic Uncial · {OFL}</summary><pre style='white-space:pre-wrap'>{escape(LICENSE_TEXT.decode())}</pre></details>"
+            body += f"<details><summary>{escape(engine.font_family(data))} · {OFL}</summary><pre style='white-space:pre-wrap'>{escape(engine.font_license(data).decode())}</pre></details>"
         target = output / f"proof-{build_id}-{engine.digest(text.encode())}.html"
         with NamedTemporaryFile(dir=output, delete=False) as f:
             f.write((body + "</html>").encode())

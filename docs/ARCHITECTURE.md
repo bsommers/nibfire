@@ -42,3 +42,9 @@ Builds run synchronously in the Python API. The web server serializes workspace 
 * Prefer a filesystem workspace over a database for Git review. Crash recovery, lock contention and filesystem portability need explicit tests before supporting concurrent writers. Start on local disks with one writer.
 
 See [contracts](CONTRACTS.md), [format](FORMAT.md) and [security](SECURITY.md).
+
+## Starter families and letter profiles
+
+The [registry](../src/nibfire/families.py) maps stable starter IDs to trusted Python factories. Creation materializes the same editable drawing and two recipes for every family. Reopening a project reads its saved files without regenerating geometry. This keeps local edits independent of starter updates. Family identity drives attribution while recipe names drive font menus. Old projects implicitly select the original notice.
+
+Coverage operates on a single snapshot of the shared Unicode mappings. The CLI, web and MCP adapters all use the same [profile logic](COVERAGE.md). This keeps letter counts independent of alternate glyphs and separates inventory checks from shaping and rendering tests.

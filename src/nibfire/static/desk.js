@@ -90,6 +90,13 @@ async function openProject(project) {
   el("waiting").hidden = false;
   current = await api("inspect", {project});
   el("family").textContent = current.styles.text.family;
+  const names = new Intl.DisplayNames(["en"], {type: "language"});
+  el("profiles").replaceChildren(...current.profiles.map(profile => {
+    const item = document.createElement("li");
+    item.textContent = names.of(profile.language) + " · " + profile.covered + "/" + profile.required;
+    if (!profile.complete) item.textContent += " · Missing " + profile.missing_characters.join(" ");
+    return item;
+  }));
   el("coverage").textContent = current.coverage.join(" ");
   el("revision").textContent = current.revision;
   el("parameter").querySelector("[value=bridge]").disabled = current.bridge === null;
@@ -100,7 +107,8 @@ async function openProject(project) {
 }
 
 async function catalog(preferred) {
-  const {projects} = await api("list");
+  const {projects, families} = await api("list");
+  el("starter").replaceChildren(...Object.entries(families).map(([id, name]) => new Option(name, id)));
   el("projects").replaceChildren(...projects.map(name => new Option(name, name)));
   el("projects").hidden = !projects.length;
   el("empty").hidden = !!projects.length;
@@ -114,12 +122,16 @@ el("refresh").onclick = () => run(() => catalog(el("projects").value));
 el("build").onclick = () => run(build);
 el("start").onclick = el("create").onclick = () => el("newProject").showModal();
 el("cancel").onclick = () => el("newProject").close();
+el("starter").onchange = () => {
+  if ([...el("starter").options].some(option => option.value === el("newName").value))
+    el("newName").value = el("starter").value;
+};
 el("init").onsubmit = event => {
   event.preventDefault();
   el("newProject").close();
   run(async () => {
     const project = el("newName").value;
-    await api("init", {project});
+    await api("init", {project, family: el("starter").value, extended: el("extended").checked});
     await catalog(project);
   });
 };

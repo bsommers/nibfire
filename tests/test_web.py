@@ -74,9 +74,20 @@ class DeskTests(unittest.TestCase):
         ):
             self.request("list", status=403, headers=header)
         self.request("connect", status=403, headers={"X-Forge-Token": launch})
-        self.assertEqual(self.request("list"), {"projects": []})
+        catalog = self.request("list")
+        self.assertEqual(catalog["projects"], [])
+        self.assertEqual(catalog["families"]["rillmark"], "Rillmark")
         self.server.until = 0
         self.request("list", status=403)
+
+    def test_family_choice(self):
+        self.connect()
+        data = self.request("init", project="study", family="rillmark", extended=True)
+        self.assertIn("ñ", data["coverage"])
+        state = self.request("inspect", project="study")
+        self.assertEqual(state["styles"]["text"]["family"], "Rillmark")
+        profiles = {item["language"]: item for item in state["profiles"]}
+        self.assertEqual(profiles["de"]["missing_characters"], ["ß", "ẞ"])
 
     def test_review_and_compare(self):
         self.connect()

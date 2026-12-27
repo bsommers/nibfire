@@ -21,4 +21,4 @@ The report includes current, baseline and difference images and a count of chang
 
 `Workspace.quality("study", "text", build_id, baseline=old_id, fontbakery=True)` runs both checks. The CLI returns status 4 for a failed comparison or failed validation. The offline Universal profile records skipped checks separately. A skip provides no evidence of conformance. Inspect fontbakery.json for details.
 
-Run `python scripts/verify_fonts.py` from the checkout to build both extended cuts in a disposable workspace. This release check also rejects warnings. The test suite compares the two endpoint sizes against the committed PNGs in tests/fixtures. Review any intentional fixture change alongside its source diff.
+Run `python scripts/verify_fonts.py` from the checkout to build the four extended reference cuts in a disposable workspace. This release check also rejects warnings. The test suite compares the two endpoint sizes against the committed PNGs in tests/fixtures. Review any intentional fixture change alongside its source diff.

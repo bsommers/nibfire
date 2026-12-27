@@ -52,6 +52,7 @@ class StdioServerTests(unittest.TestCase):
                 {tool.name for tool in tools.tools},
                 {
                     "inspect_project",
+                    "check_coverage",
                     "build_font",
                     "validate_font",
                     "render_specimen",
@@ -85,6 +86,8 @@ class StdioServerTests(unittest.TestCase):
                         pixels.append(image.tobytes())
                 self.assertEqual(len(set(pixels)), count)
 
+            audit = await invoke("check_coverage", project="sample", language="es")
+            self.assertIn("U+00F1", audit["missing"])
             info = await invoke("inspect_project", project="sample")
             self.assertEqual(info["revision"], revision)
             build = await invoke(

@@ -13,48 +13,14 @@ import yaml
 from fontTools.agl import UV2AGL
 
 from .components import resolve
-from .drawing import starter
 from .errors import ForgeError
-from .licensing import LICENSE_TEXT, OFL, starter_rights
-from .repertoire import ACCENTS, expand
+from .families import DEFAULT, FAMILIES, mythic_recipe
+from .licensing import OFL, license_text, starter_rights
+from .repertoire import ACCENTS
 
 _MAX_BYTES = 1 << 20
 _RESERVED = re.compile(r"con|prn|aux|nul|(?:com|lpt)[1-9]")
 _STYLES = ("text", "display")
-
-
-def _style(display):
-    return {
-        "schema": 1,
-        "family": "Mythic Uncial Display" if display else "Mythic Uncial",
-        "style": "Regular",
-        "metrics": {
-            "cap_height": 700,
-            "x_height": 510 if display else 490,
-            "ascender": 990 if display else 980,
-            "descender": -250,
-            "line_gap": 0,
-        },
-        "stroke": {
-            "stem_width": 118 if display else 68,
-            "bar_width": 72 if display else 54,
-        },
-        "terminals": {
-            "serif_width": 64 if display else 24,
-            "serif_height": 46 if display else 18,
-            "bevel": 12 if display else 0,
-        },
-        "carve": {
-            "baseline_jitter": 9 if display else 0,
-            "edge_roughness": 2.5 if display else 0,
-            "seed": 42,
-        },
-        "spacing": {
-            "left_sb": 72 if display else 55,
-            "right_sb": 72 if display else 55,
-            "tracking": 28 if display else 0,
-        },
-    }
 
 
 def _require(condition, message):
@@ -99,7 +65,7 @@ class _RecipeLoader(yaml.SafeLoader):
 
 
 def _validate_style(data):
-    template = _style(False)
+    template = mythic_recipe("text")
     _require(
         isinstance(data, dict) and data.keys() == template.keys(),
         "Invalid style fields",
@@ -147,7 +113,8 @@ def _validate_style(data):
 def _validate_glyphs(data):
     _require(
         isinstance(data, dict)
-        and data.keys() - {"kerning", "license"} == {"schema", "upm", "glyphs"},
+        and data.keys() - {"kerning", "license", "family_id"}
+        == {"schema", "upm", "glyphs"},
         "Invalid drawing fields",
     )
     _require(
@@ -155,6 +122,9 @@ def _validate_glyphs(data):
     )
     _require(type(data["upm"]) is int and data["upm"] == 1000, "Expected 1000 UPM")
     _require(data.get("license", OFL) == OFL, "Unsupported font license")
+    family = data.get("family_id", DEFAULT)
+    _require(isinstance(family, str) and family in FAMILIES, "Unknown starter family")
+    _require(family == DEFAULT or data.get("license") == OFL, "Missing starter license")
     records = data["glyphs"]
     remaining = {UV2AGL[c]: c for c in [*range(33, 127), *map(ord, ACCENTS)]}
     remaining["E.ss01"] = None
@@ -330,115 +300,34 @@ def _revision(glyphs, styles):
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def create(root: Path, project: str, *, extended=False):
+def create(root: Path, project: str, *, extended=False, family=DEFAULT):
     """Create an original starter project. Never reuse an existing directory."""
-    document = starter()
+    if (
+        not isinstance(family, str)
+        or family not in FAMILIES
+        or type(extended) is not bool
+    ):
+        raise ForgeError(
+            "INVALID_ARGUMENT", "Choose a known family and boolean extended flag"
+        )
+    definition = FAMILIES[family]
+    document = definition.drawings(extended)
     document["license"] = OFL
-    if extended:
-        document["glyphs"].extend(expand())
-        document["kerning"] = {
-            "AV": -62,
-            "VA": -55,
-            "AW": -42,
-            "WA": -38,
-            "Ta": -44,
-            "Te": -42,
-            "To": -48,
-            "Yo": -45,
-            "LT": -32,
-            "AT": -44,
-            "TA": -44,
-            "AY": -56,
-            "YA": -56,
-            "FA": -34,
-            "PA": -38,
-            "RA": -12,
-            "LA": -10,
-            "LV": -45,
-            "LY": -52,
-            "Ty": -32,
-            "Tr": -29,
-            "Tu": -28,
-            "Va": -32,
-            "Ve": -30,
-            "Vo": -34,
-            "Wa": -24,
-            "We": -20,
-            "Wo": -22,
-            "Ya": -40,
-            "Ye": -42,
-            "Fo": -22,
-            "Po": -14,
-            "T.": -54,
-            "T,": -54,
-            "V.": -46,
-            "V,": -46,
-            "Y.": -56,
-            "Y,": -56,
-            "f.": -20,
-            "r.": -26,
-            "r,": -26,
-            "AC": -18,
-            "AG": -18,
-            "AO": -22,
-            "AU": -14,
-            "CA": -14,
-            "DA": -20,
-            "OA": -22,
-            "OT": -18,
-            "OY": -25,
-            "TO": -18,
-            "VO": -19,
-            "YO": -25,
-            "KO": -20,
-            "LO": -16,
-            "RT": -22,
-            "RY": -18,
-            "Tw": -31,
-            "Tv": -34,
-            "Ti": -10,
-            "Pa": -18,
-            "Fe": -19,
-            "Fa": -24,
-            "Ly": -30,
-            "Vu": -24,
-            "Wu": -16,
-            "Yu": -32,
-            "Yi": -12,
-            "re": -8,
-            "ro": -9,
-            "ry": -6,
-            "ra": -7,
-            "rt": -5,
-            "fa": -7,
-            "fo": -9,
-            "fe": -9,
-            "te": -7,
-            "to": -8,
-            "va": -10,
-            "vo": -10,
-            "ve": -10,
-            "wa": -8,
-            "yo": -11,
-            "ya": -12,
-            "y.": -27,
-            "v.": -26,
-            "w.": -20,
-            "y,": -27,
-            "v,": -26,
-            "w,": -20,
-        }
+    if family != DEFAULT:
+        document["family_id"] = family
+    styles = {key: definition.recipe(key) for key in _STYLES}
+    _validate_glyphs(document)
+    for recipe in styles.values():
+        _validate_style(recipe)
+    revision = _revision(document, styles)
     with _project(root, project, new=True) as fd:
         files = {"glyphs.json": json.dumps(document, indent=2) + "\n"}
-        for key in _STYLES:
-            files[key + ".yaml"] = yaml.safe_dump(
-                _style(key == "display"), sort_keys=False
-            )
-        revision = _revision(
-            document, {key: _style(key == "display") for key in _STYLES}
+        for key, recipe in styles.items():
+            files[key + ".yaml"] = yaml.safe_dump(recipe, sort_keys=False)
+        files["OFL.txt"] = license_text(family).decode()
+        files["rights.json"] = (
+            json.dumps(starter_rights(revision, family), indent=2) + "\n"
         )
-        files["OFL.txt"] = LICENSE_TEXT.decode()
-        files["rights.json"] = json.dumps(starter_rights(revision), indent=2) + "\n"
         for name, text in files.items():
             flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
             with os.fdopen(os.open(name, flags, 0o600, dir_fd=fd), "wb") as stream:

@@ -10,7 +10,7 @@ from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 
-from . import ForgeError, Workspace, engine, source
+from . import ForgeError, Workspace, coverage, engine, source
 
 _ASSETS = {
     "/": ("index.html", "text/html"),
@@ -40,9 +40,15 @@ def _dispatch(workspace, request):
     revision = request.get("revision")
     changes = request.get("changes")
     if action == "list":
-        return {"projects": _catalog(workspace.root)}
+        return {"projects": _catalog(workspace.root), "families": workspace.families()}
     if action == "init":
-        return asdict(workspace.init(project))
+        return asdict(
+            workspace.init(
+                project,
+                family=request.get("family", source.DEFAULT),
+                extended=request.get("extended", False),
+            )
+        )
     if action == "inspect":
         rev, glyphs, styles = source.load(workspace.root, project)
         h = next(g for g in glyphs["glyphs"] if g["id"] == "H")
@@ -54,15 +60,18 @@ def _dispatch(workspace, request):
             ),
             None,
         )
+        characters = [
+            chr(g["unicode"]) for g in glyphs["glyphs"] if g["unicode"] is not None
+        ] + [" ", "\u00a0"]
         return {
             "revision": rev,
             "project": project,
             "styles": styles,
             "bridge": bridge,
-            "coverage": [
-                chr(g["unicode"]) for g in glyphs["glyphs"] if g["unicode"] is not None
-            ]
-            + [" ", "\u00a0"],
+            "coverage": characters,
+            "profiles": [
+                coverage.report(characters, tag) for tag in coverage.languages()
+            ],
         }
     if action == "propose":
         return asdict(workspace.propose_change(project, revision, changes))

@@ -2,6 +2,7 @@
 
 | Goal | Reading order |
 | --- | --- |
+| Explore v0.4 | [Family studies](FAMILIES.md) → [Language coverage](COVERAGE.md) |
 | Verify v0.3 | [Release notes](RELEASE-0.3.md) → [Quality checks](QUALITY.md) |
 | Understand the project | [Home](../README.md) → [Migration](MIGRATION.md) → [requirements](SPEC.md) → [research](RESEARCH.md) |
 | Make and review a proof | [Human guide](USER-GUIDE.md) → [source format](FORMAT.md) → [example inputs](../examples/proof.json) |

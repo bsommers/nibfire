@@ -10,6 +10,8 @@ with Workspace(Path.cwd()) as forge:
     print(forge.init("study", extended=True))
 ```
 
+Use `Workspace.families()` to list starters. Select one with `forge.init("signs", family="rillmark", extended=True)` and check `forge.coverage("signs", "es")`. See the [batch family example](FAMILIES.md).
+
 Initialization creates a new project and refuses to overwrite an existing one. The following recipes assume the project mythic-uncial from the CLI walkthrough.
 
 ## Compare two cuts in a batch job

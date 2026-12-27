@@ -39,7 +39,7 @@ def serve(root: Path) -> None:
                 result = operation(workspace, *args)
                 if isinstance(result, assistant.Review):
                     return _result(result.data, images=result.images)
-                return _result(asdict(result))
+                return _result(result if isinstance(result, dict) else asdict(result))
         except ForgeError as exc:
             return _result(
                 {"code": exc.code, "message": exc.message, "details": exc.details},
@@ -63,6 +63,11 @@ def serve(root: Path) -> None:
     async def inspect_project(project: str) -> CallToolResult:
         """Read a project's revision, supported styles and character coverage."""
         return await call(Workspace.inspect_project, project)
+
+    @server.tool()
+    async def check_coverage(project: str, language: str) -> CallToolResult:
+        """Audit core Latin letters for de, en, es, fr, it or pt. Show missing scalars."""
+        return await call(Workspace.coverage, project, language)
 
     @server.tool()
     async def build_font(
