@@ -78,10 +78,68 @@ Review the entire change list before applying it. Both cuts share the updated sh
 
 In an extended project, try `[{"path":"/kerning/AV","value":-54}]` as the changes list. The existing value is −62. This adds eight design units of space between A and V in both cuts. Review the diff and proof AVATAR before and after. Only existing pairs can be changed through this interface.
 
+## Add Q using O as a component
+
+On the eight-letter starter, add Q by reusing the round form of O and drawing a separate tail. The following change list works with `nibfire propose`, the Python API and assistant review tools. Save it to a local file named `q.json` outside the project source directory.
+
+```json
+[
+  {"path": "/components/Q", "value": [{"glyph": "O", "dx": 0, "dy": 0}]},
+  {"path": "/drawing/Q", "value": [
+    {"id": "tail", "type": "diagonal", "x0": 400, "y0": 160, "x1": 600, "y1": -50}
+  ]}
+]
+```
+
+```sh
+nibfire inspect mythic-uncial
+REV='REPLACE_WITH_CURRENT_REVISION'
+PATCH=$(cat q.json)
+nibfire propose mythic-uncial --revision "$REV" --changes "$PATCH" --json
+```
+
+On an extended starter this **replaces the existing Q design**. Inspect the old values before applying it. To see the proposed drawing without saving, use the following Python example in the same workspace.
+
+```python
+import json
+from pathlib import Path
+from nibfire import Workspace, edits, source
+
+root = Path.cwd()
+project = "mythic-uncial"
+with Workspace(root) as workspace:
+    revision = workspace.inspect_project(project).revision
+changes = json.loads(Path("q.json").read_text(encoding="utf-8"))
+candidate, document, styles = edits.preview(root, project, revision, changes)
+expanded = source.resolve(document)
+print(candidate, next(g for g in expanded["glyphs"] if g["id"] == "Q"))
+```
+
+The candidate revision matches what applying the same changes to the same revision would save. The editable document retains a reference to O. Each build expands the current O into Q and shifts its coordinates by the specified design units. Later edits to O therefore affect both letters. The final left bearing is calculated from the combined ink bounds, so translating an entire glyph horizontally may leave its appearance unchanged.
+
+- `/drawing/<glyph-id>` replaces the native primitives of one glyph. `/components/<glyph-id>` replaces its reference list. The two lists are additive. Either can be empty provided the resulting glyph still draws ink.
+- Use existing glyph IDs or create printable ASCII glyphs with their Adobe glyph names, such as `Q` or `zero`. Space and special glyphs are generated separately. Use `/glyphs/...` to adjust native coordinates on an existing glyph. A single proposal cannot replace a drawing and patch individual coordinates of that same drawing.
+- Each reference requires a glyph ID and integer `dx` and `dy` from −2,000 through 2,000. Reference at most 32 components directly. Expanded glyphs allow 256 primitives and 16 levels of nesting. Missing targets and cycles reject the entire edit.
+- After approving the proposal, apply the same revision and changes as in the crossbar example. Rebuild both cuts and try QOQ. Review how the tail meets the ring. Check the family rights record before packaging an edited project.
+
+## Undo and redo across sessions
+
+Pass the **current** revision to each operation. Use the revision returned by undo to redo that edit.
+
+```sh
+nibfire inspect mythic-uncial
+CURRENT='REPLACE_WITH_CURRENT_REVISION'
+nibfire undo mythic-uncial --revision "$CURRENT" --confirm
+RESTORED='REPLACE_WITH_REVISION_RETURNED_BY_UNDO'
+nibfire redo mythic-uncial --revision "$RESTORED" --confirm
+```
+
+History persists after closing Nibfire and has no fixed step limit. Repeated undo walks earlier edits. Redo moves forward until the most recent save. Saving a new change after undo discards the redo branch. If a matching v0.2 single-step entry exists when history starts, it becomes the first undo entry.
+
 ## Limits and recovery
 
-- Each review replaces 1–64 distinct existing numeric fields in **one** file. Use `/text/<group>/<field>`, `/display/<group>/<field>` or `/glyphs/<letter>/<primitive-id>/<field>`. Whole arrays and identity fields cannot be replaced this way. The pilot requires H, O, E, N, A, R, T and S, with their matching uppercase code points.
+- A transaction accepts 1–64 distinct changes to **one** source file. Use `/text/<group>/<field>`, `/display/<group>/<field>`, `/glyphs/<glyph-id>/<primitive-id>/<field>` or the special drawing, component and kerning paths described above. The pilot requires H, O, E, N, A, R, T and S with matching uppercase code points.
 - The edit service validates both outlines before saving. Rebuild and inspect the binaries separately. Saving normalizes JSON or YAML formatting and removes comments in the edited file. Undo restores the original bytes.
 - Revisions hash parsed sources. Whitespace and comments do not change a revision. A stale revision rejects the transaction. Reload, inspect and review again. The service uses an advisory directory lock and atomic replacement. Avoid concurrent external writes from editors that ignore the lock.
-- The most recent undo for a given revision lives in a private `.undo-*` file beside the source. Undo itself records the reverse edit, so a second undo toggles back. This is single-step recovery. Keep these files private and exclude them from version control. They can accumulate with distinct revisions.
-- After interruption, run inspect before retrying. An orphan `.forge-*` staging file is never used as source. If the matching undo entry is missing or damaged, use your backup. Do not manually apply recovery files from untrusted projects.
+- Private `.undo-history` and `.undo-node-*` files live beside the source. Each edit can retain a full source file. Storage grows with use, including abandoned branches. Keep these files private and exclude them from version control. Use a separate backup for long-term recovery.
+- After interruption, run inspect before retrying. A saved history index covers the revisions before and after the atomic replacement, so either can be recovered. An orphan `.forge-*` staging file is ignored. A different external revision can leave history unavailable. If a history entry is missing or damaged, use your backup. Do not manually apply recovery files from untrusted projects.

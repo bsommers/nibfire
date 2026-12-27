@@ -54,6 +54,15 @@ class CommandTests(unittest.TestCase):
             "--json",
         )
         self.assertEqual(built["revision"], inspected["revision"])
+        self.request(
+            "quality",
+            "sample",
+            "--style",
+            "text",
+            "--build-id",
+            built["build_id"],
+            "--json",
+        )
         self.assertEqual(built["manifest"], f"output/{built['build_id']}/manifest.json")
         self.assertTrue((self.root / built["manifest"]).is_file())
 
@@ -118,6 +127,12 @@ class CommandTests(unittest.TestCase):
         self.request(*undo, "--confirm")
         self.assertEqual(
             self.request("inspect", "sample", "--json")["revision"], created["revision"]
+        )
+
+        redo = ("redo", "sample", "--json", "--revision", created["revision"])
+        self.request(*redo, status=2)
+        self.assertEqual(
+            self.request(*redo, "--confirm")["revision"], saved["revision"]
         )
 
     def test_extended_starter(self):

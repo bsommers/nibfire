@@ -12,8 +12,16 @@ AC-004 **FR-004** — Shape all positive samples with no missing glyphs. Reject 
 
 AC-005 **FR-006** — Competing saves reject stale edits. Undo restores geometry. Kill the writer mid-save and recover a complete revision.
 
-AC-006 **FR-005, NFR-002** — Exercise all five tools in a test host, then verify discovery in each documented client. Reject escaping paths and unauthorized edits.
+AC-006 **FR-005, NFR-002** — Exercise all ten tools in a test host, then verify discovery in each documented client. Reject escaping paths and unauthorized edits.
 
 AC-007 **FR-005, NFR-003** — Compare build IDs across six interfaces. Complete keyboard-only edits, screen reader review and local origin rejection tests.
 
 AC-008 **FR-007** — Rebuild a second family without engine edits, inspect packaging notices, verify coverage and archive approved proofs with hashes and QA reports.
+
+AC-009 Compare Text and Display at reading and title sizes. Verify accented capitals match their lowercase repertoire and both fonts contain a nonbreaking space. Compare stored rasters with fresh builds.
+
+AC-010 Move a Bézier control, snap a node and reject an unwanted change. Confirm component translation, cycle rejection, undo across restarts, redo invalidation on a branch and recovery after interruption.
+
+AC-011 Exercise all ten MCP operations over stdio. Compare three distinct proposed builds, inspect real PNGs and verify that source and history remain unchanged.
+
+AC-012 Run the Universal profile offline for both reference cuts, check deterministic font bytes, verify regression failures, install and test the wheel, and verify distribution checksums against the tagged commit. The automated harness covers the product tests and font checks. Artifact installation and release verification are separate release steps.

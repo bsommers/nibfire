@@ -4,7 +4,7 @@ from copy import deepcopy
 
 from fontTools.agl import UV2AGL
 
-from .drawing import _bar, _stem
+from .drawing import _bar, _stem, starter
 
 
 def _path(*segments):
@@ -291,17 +291,22 @@ def _punctuation():
 ACCENTS = "áàâäéèêëíìîïóòôöúùûüñç"
 
 
+ACCENTS += ACCENTS.upper()
+
+
 def _accented(drawings):
     """Create independent, editable precomposed outlines from the starter shapes."""
     import unicodedata
 
+    pilot = {record["id"]: record["primitives"] for record in starter()["glyphs"]}
     for letter in ACCENTS:
         base, mark = unicodedata.normalize("NFD", letter)
-        parts = deepcopy(drawings[base])
+        parts = deepcopy((pilot | drawings)[base])
         center = 216
         if base == "i":
             parts.pop()  # replace the dot
             center = 40
+        original_count = len(parts)
         if mark == "\u0301":
             parts.append(_path((center - 55, 591), (center + 66, 717)))
         elif mark == "\u0300":
@@ -316,6 +321,25 @@ def _accented(drawings):
             parts.append(_path((228, 20), (192, -65), (328, -84, 277, -185, 146, -162)))
         else:
             raise ValueError(letter)
+        if letter.isupper():
+            centers = {
+                "A": 323,
+                "E": 290,
+                "I": 100,
+                "O": 320,
+                "U": 300,
+                "N": 315,
+                "C": 295,
+            }
+            for accent in parts[original_count:]:
+                points = [
+                    accent["start"],
+                    *(pt for seg in accent["segments"] for pt in seg),
+                ]
+                for point in points:
+                    point[0] += centers[base] - 216
+                    if mark != "\u0327":
+                        point[1] += 216
         drawings[letter] = parts
 
 

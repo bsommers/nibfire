@@ -173,3 +173,137 @@ class EditTests(unittest.TestCase):
         with self.assertRaises(ForgeError) as ctx:
             edits.undo(*self.base)
         self.assertEqual(ctx.exception.code, "NOT_FOUND")
+
+    def test_persistent_history_repeated_revisions_and_branch(self):
+        revisions = [self.rev]
+        for value in (120, 122, 120, 126):
+            saved = edits.apply_change(
+                self.root,
+                "pilot",
+                revisions[-1],
+                [{"path": "/display/stroke/stem_width", "value": value}],
+            )
+            revisions.append(saved.revision)
+        self.assertEqual(revisions[1], revisions[3])
+        for i in range(4, 0, -1):
+            restored = edits.undo(self.root, "pilot", revisions[i])
+            self.assertEqual(restored.revision, revisions[i - 1])
+        with self.assertRaises(ForgeError) as ctx:
+            edits.undo(*self.base)
+        self.assertEqual(ctx.exception.code, "NOT_FOUND")
+        for i in range(4):
+            restored = edits.redo(self.root, "pilot", revisions[i])
+            self.assertEqual(restored.revision, revisions[i + 1])
+        restored = edits.undo(self.root, "pilot", revisions[-1])
+        branch = edits.apply_change(
+            self.root,
+            "pilot",
+            restored.revision,
+            [{"path": "/text/stroke/stem_width", "value": 70}],
+        )
+        with self.assertRaises(ForgeError) as ctx:
+            edits.redo(self.root, "pilot", branch.revision)
+        self.assertEqual(ctx.exception.code, "NOT_FOUND")
+        self.assertEqual(
+            edits.undo(self.root, "pilot", branch.revision).revision, revisions[-2]
+        )
+        self.assertEqual(
+            edits.undo(self.root, "pilot", revisions[-2]).revision, revisions[-3]
+        )
+
+    def test_preserve_matching_legacy_undo(self):
+        file = self.directory / "display.yaml"
+        backup = file.read_bytes()
+        file.write_bytes(backup.replace(b"stem_width: 118", b"stem_width: 120"))
+        current = source.load(self.root, "pilot")[0]
+        legacy = self.directory / (".undo-" + current)
+        legacy.write_bytes(f"{self.rev}\ndisplay.yaml\n".encode() + backup)
+        self.assertEqual(edits.undo(self.root, "pilot", current).revision, self.rev)
+        self.assertEqual(edits.redo(*self.base).revision, current)
+
+    def test_history_after_interrupted_undo_and_tampering(self):
+        saved = edits.apply_change(*self.base, self.changes)
+        args = (self.root, "pilot", saved.revision)
+        replace = edits._replace
+
+        def fail(fd, filename, data):
+            if filename == "display.yaml":
+                raise OSError("simulated interruption")
+            replace(fd, filename, data)
+
+        with patch.object(edits, "_replace", fail), self.assertRaises(ForgeError):
+            edits.undo(*args)
+        self.assertEqual(source.load(self.root, "pilot")[0], saved.revision)
+        self.assertEqual(edits.undo(*args).revision, self.rev)
+        with self.assertRaises(ForgeError) as ctx:
+            edits.redo(*args)
+        self.assertEqual(ctx.exception.code, "STALE_REVISION")
+        heads = json.loads((self.directory / ".undo-history").read_bytes())
+        node = self.directory / (".undo-node-" + heads[self.rev]["redo"])
+        node.write_bytes(b"corrupt")
+        with self.assertRaises(ForgeError) as ctx:
+            edits.redo(*self.base)
+        self.assertEqual(ctx.exception.code, "INVALID_SOURCE")
+        self.assertEqual(source.load(self.root, "pilot")[0], self.rev)
+
+    def test_preview_and_apply_component(self):
+        changes = [
+            {"path": "/components/Q", "value": [{"glyph": "O", "dx": 0, "dy": 0}]},
+            {
+                "path": "/drawing/Q",
+                "value": [
+                    {
+                        "id": "tail",
+                        "type": "diagonal",
+                        "x0": 400,
+                        "y0": 160,
+                        "x1": 600,
+                        "y1": -50,
+                    }
+                ],
+            },
+        ]
+        before = {p.name: p.read_bytes() for p in self.directory.iterdir()}
+        expected, document, _ = edits.preview(*self.base, changes)
+        self.assertEqual(document["glyphs"][-1]["unicode"], ord("Q"))
+        self.assertEqual(len(source.resolve(document)["glyphs"][-1]["primitives"]), 2)
+        self.assertEqual(
+            before, {p.name: p.read_bytes() for p in self.directory.iterdir()}
+        )
+        self.assertEqual(edits.apply_change(*self.base, changes).revision, expected)
+        self.assertEqual(source.load(self.root, "pilot")[1], document)
+        with self.assertRaises(ForgeError) as ctx:
+            edits.preview(*self.base, changes)
+        self.assertEqual(ctx.exception.code, "STALE_REVISION")
+        self.assertEqual(edits.undo(self.root, "pilot", expected).revision, self.rev)
+        self.assertEqual(edits.redo(*self.base).revision, expected)
+
+    def test_drawing_and_component_rejections(self):
+        ref = [{"glyph": "O", "dx": 0, "dy": 0}]
+        for changes in (
+            [
+                {
+                    "path": "/components/Q",
+                    "value": [{"glyph": "Ghost", "dx": 0, "dy": 0}],
+                }
+            ],
+            [{"path": "/components/Q", "value": [{"glyph": "Q", "dx": 0, "dy": 0}]}],
+            [{"path": "/components/Q", "value": [{"glyph": "O", "dx": 0, "dy": True}]}],
+            [{"path": "/components/Q", "value": [{"glyph": "O", "dx": 2001, "dy": 0}]}],
+            [{"path": "/components/Q", "value": ref * 33}],
+            [{"path": "/components/unknown", "value": ref}],
+            [{"path": "/drawing/H", "value": []}],
+            [{"path": "/drawing/Q", "value": [{"id": "foo", "type": "unknown"}]}],
+            [
+                {
+                    "path": "/drawing/H",
+                    "value": [
+                        {"id": "left", "type": "stem", "x": 105, "y0": 0, "y1": 700}
+                    ],
+                },
+                {"path": "/glyphs/H/left/x", "value": 108},
+            ],
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ForgeError):
+                edits.apply_change(*self.base, changes)
+        self.assertEqual(source.load(self.root, "pilot")[0], self.rev)

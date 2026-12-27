@@ -104,3 +104,7 @@ class DeskTests(unittest.TestCase):
             "undo", project=project, revision=saved["revision"], confirm=True
         )
         self.assertEqual(restored["revision"], state["revision"])
+        self.request("redo", status=400, **args)
+        self.assertEqual(
+            self.request("redo", confirm=True, **args)["revision"], saved["revision"]
+        )

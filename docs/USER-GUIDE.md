@@ -17,7 +17,7 @@ nibfire init mythic-uncial
 nibfire inspect mythic-uncial
 ```
 
-Check the project name, style list and coverage. For all printable ASCII and 22 precomposed accents, use `nibfire init study --extended` in the same workspace. The negative test below applies to the pilot. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
+Check the project name, style list and coverage. For all printable ASCII and 44 precomposed accented letters and nonbreaking space, use `nibfire init study --extended` in the same workspace. The negative test below applies to the pilot. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
 
 | Workspace path | What to do there |
 | --- | --- |
@@ -85,9 +85,7 @@ Review the path, old value and new value before answering y. The proof command b
 
 ## Edit on the desktop
 
-Run `nibfire gui` on a machine with Tk and a graphical display. Select the project, Text and H. Choose **bridge/y** in **Shared coordinate** and change 336 to 350 on the 700-unit cap height. Watch the canvas as you type. Check that both ends of the bar meet the stems.
-
-Choose **Save**, inspect the paths and confirm. To discard unsaved adjustments choose **Reload**. Choose **Build proof** and open the reported HTML path. Switch to Display and repeat the proof. Use **Undo** to restore the prior source. For drag handles, curve controls and terminal previews see [the glyph editor guide](DESKTOP.md). Save changes to one file at a time.
+Run `nibfire gui` and follow the [Glyph Studio tutorial](DESKTOP.md) to adjust a curve, snap points to guides, reuse a drawing and check both cuts.
 
 ## Review in a browser
 

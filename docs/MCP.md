@@ -1,6 +1,6 @@
 # Connect an AI assistant to Nibfire
 
-The local Model Context Protocol (MCP) server exposes five workspace operations over standard input and output. The implementation uses the [official Python SDK](https://github.com/modelcontextprotocol/python-sdk). The SDK integration test exercises the protocol directly. The three host configurations below are setup examples and still need manual checks in each client.
+The local Model Context Protocol (MCP) server exposes ten workspace operations over standard input and output. The implementation uses the [official Python SDK](https://github.com/modelcontextprotocol/python-sdk). The SDK integration test exercises the protocol directly. The three host configurations below are setup examples and still need manual checks in each client.
 
 This workflow lets an assistant build two cuts from one project, check each result and explain the differences. A designer reviews proposed edits locally. See [contracts](CONTRACTS.md) for the shared operations and [security](SECURITY.md) for limits.
 
@@ -110,6 +110,60 @@ CHANGES='[{"path":"/display/stroke/stem_width","value":120}]'
 "$FORGE" propose mythic-uncial --revision "$REVISION" --changes "$CHANGES"
 "$FORGE" apply mythic-uncial --revision "$REVISION" --changes "$CHANGES" --confirm
 ```
+
+## Iterate on a design without changing its sources
+
+Enable these additional tools only when the client may receive the selected source and rendered images. An image response contains one JSON text block followed by PNG image blocks. The same JSON data appears in `structuredContent`. Use Pillow with RAQM support for these proof operations.
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `inspect_source` | `{"project":"mythic-uncial","revision":"rev1","glyph_id":"H"}` | Editable H primitives, component references if present, units per em, both style recipes and relevant kerning pairs |
+| `preview_png` | `{"build_id":"b2","text":"HORN","size":72}` | A rendered PNG, shaped spacing measurements and review notes |
+| `critique_design` | `{"build_id":"b2","text":"HORN","size":14}` | Measurements and review notes without an image attachment |
+| `propose_glyph` | See the I example below | A validated drawing diff, including any previous drawing |
+| `compare_candidates` | See the three-way trial below | Three builds, PNG proofs, normalized diffs and measured results in input order |
+
+### Add a missing letter
+
+Use the pilot project for this example. Inspect its revision, then inspect H and note the coordinates of its stems. Ask the assistant to propose an I tall enough to match. The extended starter already includes I, in which case this proposal replaces that drawing.
+
+```json
+{
+  "project": "mythic-uncial",
+  "revision": "rev1",
+  "target_id": "I",
+  "primitives": [{"id":"stem","type":"stem","x":200,"y0":0,"y1":700}]
+}
+```
+
+`propose_glyph` is shorthand for proposing one change with path `/drawing/I` and the primitive list as its value. Use the corresponding ASCII glyph ID, such as `zero` for 0. To proof a proposed new letter before accepting it, put this path and value into three candidate variants and include I in the sample. For example, vary the top of the stem between 680, 700 and 720. Until a human applies an edit, building the original pilot and asking for I still yields `MISSING_GLYPHS`.
+
+### Compare three alternatives
+
+> Inspect the current revision and the O drawing. Preview the unedited Display cut at 72 px with HORN. Compare three Display stem widths from the same revision, then critique the closest two at 14 px. Show the counter shapes and pair spacing. Recommend one trial with its evidence and describe what still needs visual review. Leave the source unchanged.
+
+After replacing the revision, call `compare_candidates` with these arguments.
+
+```json
+{
+  "project": "mythic-uncial",
+  "revision": "rev1",
+  "style": "display",
+  "text": "HORN",
+  "size": 72,
+  "candidates": [
+    [{"path":"/display/stroke/stem_width","value":108}],
+    [{"path":"/display/stroke/stem_width","value":114}],
+    [{"path":"/display/stroke/stem_width","value":120}]
+  ]
+}
+```
+
+All three proposals start from the same revision. They must produce distinct revisions and affect the selected cut. Compare each result's `index`, `preview_revision`, `build_id`, `diff`, `metrics` and `critique` with the corresponding image. Use the candidate build ID for follow-up proofs. To keep one alternative, pass only its original list of path/value changes to the [local editing workflow](EDITING.md) with the original revision. If the project changed, inspect and review again.
+
+**Interpreting the numbers.** HarfBuzz provides positioned advances and horizontal gaps between adjacent glyph bounds, in font units. Spaces break the pair sequence. A negative gap can occur between shapes that fit together without touching. A null gap means there was no adjacent pair. Ink width and height measure the visible pixel bounds. Ink area sums fractional darkness over the proof, so compare it only with the same sample and size. Notes are deterministic prompts for human review. They do not establish readability or select a winner.
+
+**Limits.** PNG proofs and critiques accept 1–24 characters, including visible ink, at 14–96 px. The shaped advance is limited to 4096 px and each PNG to 512 KiB. Supply up to 64 primitives per glyph proposal and up to 64 changes per patch. Encoded changes are limited to 32 KiB per alternative and 64 KiB across the three. Candidate compilation creates immutable local build outputs. No MCP operation writes project sources, history or approval records.
 
 ## Safety and troubleshooting
 

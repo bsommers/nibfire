@@ -15,7 +15,9 @@ The **NORTH STAR** comparison comes from two compiled TrueType files. Look at th
 
 ![Kerning proof for AVATAR, To, Wa and Yo in Text and Display](docs/assets/spacing.png)
 
-Mythic Uncial has 42 kerning pairs. Compare the space below the T with the space between the diagonals in AV. HarfBuzz positions the letters in these specimens using the same OpenType tables you get in the fonts.
+Mythic Uncial has 90 kerning pairs. Compare the space below the T with the space between the diagonals in AV. HarfBuzz positions the letters in these specimens using the same OpenType tables you get in the fonts.
+
+[What’s new in v0.3.0](docs/RELEASE-0.3.md) · [Run a visual regression check](docs/QUALITY.md)
 
 ## Quick start
 
@@ -54,9 +56,9 @@ At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in 
 | [Desktop](docs/DESKTOP.md) | `nibfire gui` lets you drag a control point or set its coordinates. |
 | [Web](docs/WEB.md) | `nibfire web` compares two fonts at the same size. |
 | [Terminal](docs/USER-GUIDE.md#work-in-a-terminal) | `nibfire tui` offers a keyboard-only command loop. |
-| [CLI](docs/EDITING.md) | Preview, apply and undo a revision-checked edit. |
+| [CLI](docs/EDITING.md) | Preview, apply, undo and redo a revision-checked edit. |
 | [Python](docs/API.md) | Script a batch build with `nibfire.Workspace`. |
-| [MCP](docs/MCP.md) | Connect Codex, Claude Desktop or VS Code over stdio. Five tools can inspect, build, validate, proof and propose changes. |
+| [MCP](docs/MCP.md) | Connect Codex, Claude Desktop or VS Code over stdio. Ten tools include glyph proposals, PNG previews, critique and variant comparison. |
 
 ![Local proof desk showing both HERO STONE cuts at 72 pixels and the Display stem width control](docs/assets/web.png)
 
@@ -64,7 +66,7 @@ At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in 
 
 ![Uppercase, lowercase, numerals and selected punctuation drawn with the extended Text font](docs/assets/alphabet.png)
 
-`--extended` draws all 95 printable ASCII characters including space, plus 22 accented lowercase letters. Try `café`, `piñata` and `déjà vu`. Omit it for the eight-letter design exercise in the guide. Both modes include a visible missing-glyph symbol. Proofing rejects unsupported text before browser fallback can conceal a gap.
+`--extended` draws all 95 printable ASCII characters including space, plus a nonbreaking space and 44 accented upper- and lowercase letters. Try `café`, `piñata` and `déjà vu`. Omit it for the eight-letter design exercise in the guide. Both modes include a visible missing-glyph symbol. Proofing rejects unsupported text before browser fallback can conceal a gap.
 
 | ![Source](docs/assets/icons/icon-source.svg) | ![Build](docs/assets/icons/icon-build.svg) | ![Proof](docs/assets/icons/icon-proof.svg) |
 | --- | --- | --- |

@@ -4,10 +4,13 @@ import asyncio
 import sys
 import tempfile
 import unittest
+from base64 import b64decode
+from io import BytesIO
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from PIL import Image
 
 from nibfire import Workspace
 
@@ -18,7 +21,17 @@ class StdioServerTests(unittest.TestCase):
             root = Path(directory)
             with Workspace(root) as workspace:
                 original = workspace.init("sample")
+
+            def snapshot():
+                return {
+                    path.name: path.read_bytes()
+                    for path in (root / "projects/sample").iterdir()
+                    if path.is_file()
+                }
+
+            files = snapshot()
             asyncio.run(self._session(root, original.revision))
+            self.assertEqual(snapshot(), files)
             with Workspace(root) as workspace:
                 self.assertEqual(
                     workspace.inspect_project("sample").revision, original.revision
@@ -43,6 +56,11 @@ class StdioServerTests(unittest.TestCase):
                     "validate_font",
                     "render_specimen",
                     "propose_change",
+                    "inspect_source",
+                    "propose_glyph",
+                    "preview_png",
+                    "critique_design",
+                    "compare_candidates",
                 },
             )
 
@@ -50,6 +68,22 @@ class StdioServerTests(unittest.TestCase):
                 result = await client.call_tool(tool, params)
                 self.assertFalse(result.is_error, result.content)
                 return result.structured_content
+
+            def images(result, count):
+                self.assertFalse(result.is_error, result.content)
+                blocks = [part for part in result.content if part.type == "image"]
+                self.assertEqual(len(blocks), count)
+                pixels = []
+                for block in blocks:
+                    self.assertEqual(block.mime_type, "image/png")
+                    with Image.open(
+                        BytesIO(b64decode(block.data, validate=True))
+                    ) as image:
+                        self.assertEqual(image.format, "PNG")
+                        self.assertEqual(image.convert("L").getextrema()[1], 255)
+                        self.assertLess(image.convert("L").getextrema()[0], 128)
+                        pixels.append(image.tobytes())
+                self.assertEqual(len(set(pixels)), count)
 
             info = await invoke("inspect_project", project="sample")
             self.assertEqual(info["revision"], revision)
@@ -82,3 +116,101 @@ class StdioServerTests(unittest.TestCase):
                 "inspect_project", {"project": "../outside"}
             )
             self.assertTrue(denied.is_error)
+
+            base = {"project": "sample", "revision": revision}
+            drawing = await invoke("inspect_source", **base, glyph_id="H")
+            self.assertEqual(drawing["glyph"]["primitives"][2]["id"], "bridge")
+            self.assertEqual(drawing["styles"]["display"]["stroke"]["stem_width"], 118)
+            stem = {"id": "stem", "type": "stem", "x": 200, "y0": 0, "y1": 700}
+            letter = await invoke(
+                "propose_glyph", **base, target_id="I", primitives=[stem]
+            )
+            self.assertEqual(letter["diff"][0]["path"], "/drawing/I")
+            self.assertEqual(letter["diff"][0]["value"], [stem])
+            options = {"build_id": build_id, "text": "NORTH", "size": 72}
+            preview = await client.call_tool("preview_png", options)
+            images(preview, 1)
+            notes = await invoke("critique_design", **options)
+            self.assertEqual(preview.structured_content, notes)
+            self.assertIn("Inspect", notes["critique"][0])
+            self.assertGreater(notes["metrics"]["ink_area_px2"], 0)
+            candidates = [
+                [{"path": "/display/stroke/stem_width", "value": width}]
+                for width in (108, 114, 120)
+            ]
+            comparison = await client.call_tool(
+                "compare_candidates",
+                {
+                    **base,
+                    "style": "display",
+                    "text": "HORN",
+                    "size": 72,
+                    "candidates": candidates,
+                },
+            )
+            images(comparison, 3)
+            results = comparison.structured_content["candidates"]
+            self.assertEqual([r["diff"][0]["old"] for r in results], [118] * 3)
+            self.assertEqual([r["diff"][0]["value"] for r in results], [108, 114, 120])
+            self.assertEqual(len({r["build_id"] for r in results}), 3)
+            for result in results:
+                self.assertNotEqual(result["preview_revision"], revision)
+                self.assertTrue(
+                    (await invoke("validate_font", build_id=result["build_id"]))[
+                        "passed"
+                    ]
+                )
+
+            new_letter = await client.call_tool(
+                "compare_candidates",
+                {
+                    **base,
+                    "style": "text",
+                    "text": "HI",
+                    "candidates": [
+                        [{"path": "/drawing/I", "value": [{**stem, "y1": top}]}]
+                        for top in (680, 700, 720)
+                    ],
+                },
+            )
+            images(new_letter, 3)
+            self.assertNotIn(
+                "I", (await invoke("inspect_project", project="sample"))["coverage"]
+            )
+
+            for tool, kwargs, expected in (
+                (
+                    "propose_change",
+                    {
+                        **base,
+                        "changes": [{"path": "/drawing/I", "value": ["X" * 33000]}],
+                    },
+                    "LIMIT_EXCEEDED",
+                ),
+                (
+                    "inspect_source",
+                    {**base, "glyph_id": "H", "revision": "old"},
+                    "STALE_REVISION",
+                ),
+                ("preview_png", {**options, "text": "H" * 25}, "INVALID_ARGUMENT"),
+                ("preview_png", {**options, "size": 99999}, "INVALID_ARGUMENT"),
+                ("preview_png", {**options, "text": "I"}, "MISSING_GLYPHS"),
+                (
+                    "propose_glyph",
+                    {**base, "target_id": "I", "primitives": [stem] * 65},
+                    "INVALID_ARGUMENT",
+                ),
+                (
+                    "compare_candidates",
+                    {**base, "style": "display", "candidates": candidates[:2]},
+                    "INVALID_ARGUMENT",
+                ),
+                (
+                    "compare_candidates",
+                    {**base, "style": "display", "candidates": candidates[:1] * 3},
+                    "INVALID_ARGUMENT",
+                ),
+            ):
+                result = await client.call_tool(tool, kwargs)
+                self.assertTrue(result.is_error, tool)
+                self.assertEqual(result.structured_content["code"], expected, tool)

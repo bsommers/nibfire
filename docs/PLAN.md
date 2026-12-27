@@ -28,3 +28,11 @@ M08 prepares local archives. Public distribution is a separate human decision.
 | M08 review archive | M06 and M07 | AC-008 expanded repertoire, review and packaging | missing rights, language evidence or unresolved defects |
 
 The critical sequence is M03–M05. Develop MCP and UI adapters independently after the shared edit contract passes. Within M03, pair one H and O geometry trial with a separate parser rejection suite before extending to all eight. Review names, supported platforms and dependency licenses before selecting distribution channels.
+
+M09 Refine Mythic Uncial spacing and rendering.
+
+M10 Edit curves, snap to guides, reuse components and preserve history.
+
+M11 Review AI proposals with visual comparisons.
+
+M12 Verify the v0.3 distribution and both reference cuts.

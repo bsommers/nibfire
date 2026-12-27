@@ -8,10 +8,9 @@ import pathops
 import ufoLib2
 from fontTools.pens.basePen import BasePen
 
-from . import Workspace
-from .drawing import _expand, _noise, draw
+from . import Workspace, source
+from .drawing import _expand, _noise, bearings, draw
 from .errors import ForgeError
-from .source import load
 
 
 def _projects(root):
@@ -50,9 +49,12 @@ def _coordinates(record):
 
 def _number(text):
     try:
-        return int(text)
+        value = int(text)
     except ValueError:
-        return float(text)
+        value = float(text)
+    if not -4096 <= value <= 4096:
+        raise ValueError("Use a finite coordinate between -4096 and 4096")
+    return value
 
 
 def _changes(record, key, value):
@@ -79,12 +81,47 @@ def _changes(record, key, value):
     ]
 
 
+def _snap(value, interval):
+    if not 0 <= interval <= 1000:
+        raise ValueError("Use a snap interval between 0 and 1000")
+    return round(value / interval) * interval if interval else value
+
+
+def _pair(key):
+    """Keep both axes of one control point in the same review."""
+    if "/start/" in key or "/segments/" in key:
+        base = key.rsplit("/", 1)[0]
+        return [base + "/0", base + "/1"]
+    return [key] if key else []
+
+
+def _component_edit(record, items):
+    if items == record.get("components", []):
+        return []
+    return [{"path": "/components/" + record["id"], "value": items}]
+
+
+def _component(items, command):
+    result = list(items)
+    if command.startswith("remove "):
+        index = int(command.split(maxsplit=1)[1])
+        if not 1 <= index <= len(items):
+            raise ValueError("Select a listed component number")
+        result.pop(index - 1)
+    else:
+        name, dx, dy = command.split()
+        result.append({"glyph": name, "dx": int(dx), "dy": int(dy)})
+    return result
+
+
 def _render(session, style, letter, edits):
     record = deepcopy(session.records[letter])
     recipe = deepcopy(session.styles[style])
     fields = _coordinates(record)
     for edit in edits:
-        if edit["path"] == f"/{style}/stroke/stem_width":
+        if edit["path"] == f"/components/{letter}":
+            record["components"] = edit["value"]
+        elif edit["path"] == f"/{style}/stroke/stem_width":
             recipe["stroke"]["stem_width"] = edit["value"]
         else:
             key = edit["path"].removeprefix(f"/glyphs/{letter}/")
@@ -93,24 +130,35 @@ def _render(session, style, letter, edits):
     if not 1 <= recipe["stroke"]["stem_width"] <= 2000:
         raise ValueError("Stem width must be between 1 and 2000")
     glyph = ufoLib2.Font().newGlyph(letter)
+    if record.get("components"):
+        # Resolve only for composite previews. Ordinary node drags stay local.
+        document = dict(session.document)
+        document["glyphs"] = [
+            record if g["id"] == letter else g for g in session.document["glyphs"]
+        ]
+        resolved = source.resolve(document)
+        record = next(g for g in resolved["glyphs"] if g["id"] == letter)
     draw(glyph, record, recipe)
     return glyph, record, recipe
 
 
-def _terminal_preview(session, style, letter, edits):
+def _terminal_preview(session, style, letter, edits, guide=None):
     glyph, _, _ = _render(session, style, letter, edits)
     ink = pathops.Path()
     glyph.draw(ink.getPen())
     print(f"{letter} · {style} · advance {glyph.width} · {len(ink)} contours")
     left, bottom, right, top = ink.bounds
     step = max((right - left) / 44, (top - bottom) / 36, 1)
+    if guide is not None:
+        print(f"Horizontal guide at {guide}")
     for row in range(18):
         y = top - (row * 2 + 1) * step
         if y < bottom - step:
             break
+        blank = "-" if guide is not None and abs(guide - y) < step else " "
         print(
             "".join(
-                "#" if ink.contains((left + (col + 0.5) * step, y)) else " "
+                "#" if ink.contains((left + (col + 0.5) * step, y)) else blank
                 for col in range(44)
             ).rstrip()
         )
@@ -125,9 +173,9 @@ class _Session:
 
     def open(self, name):
         self.workspace.inspect_project(name)
-        revision, source, styles = load(self.root, name)
+        revision, self.document, styles = source.load(self.root, name)
         self.project, self.revision, self.styles = name, revision, styles
-        self.records = {record["id"]: record for record in source["glyphs"]}
+        self.records = {record["id"]: record for record in self.document["glyphs"]}
 
     def bridge(self):
         return next(
@@ -156,6 +204,10 @@ class _Session:
         self.workspace.undo(self.project, self.revision)
         self.open(self.project)
 
+    def redo(self):
+        self.workspace.redo(self.project, self.revision)
+        self.open(self.project)
+
     def proof(self, style, text):
         build = self.workspace.build_font(self.project, style, revision=self.revision)
         proof = self.workspace.render_specimen(build.build_id, text)
@@ -167,16 +219,21 @@ def tui(root: Path):
     with Workspace(root) as workspace:
         session = _Session(root, workspace)
         style = "text"
+        interval = 0
+        guide = None
         letter = next(iter(session.records))
         print("Projects:", ", ".join(session.projects))
         print(
             "open PROJECT | text | display | stem WIDTH | bridge Y | proof [WORDS] | undo | reload | quit"
         )
         print("glyph ID | preview [FIELD VALUE] | set FIELD VALUE")
+        print(
+            "point PATH X Y | snap STEP | guide Y/off | component [GLYPH DX DY / remove N] | redo"
+        )
         while True:
             try:
                 print(
-                    f"{session.project}  {session.revision[:12]}  {' '.join(session.records)}"
+                    f"{session.project}  {session.revision[:12]}  glyph {letter}  snap {interval}"
                 )
                 print(
                     f"{style} stem {session.field(style, 'stem')[1]}",
@@ -191,6 +248,15 @@ def tui(root: Path):
                 elif cmd in ("open", "reload"):
                     session.open(arg if cmd == "open" else session.project)
                     letter = next(iter(session.records))
+                elif cmd == "glyph" and not arg:
+                    print(" ".join(session.records))
+                elif cmd == "snap":
+                    step = int(arg)
+                    _snap(0, step)
+                    interval = step
+                elif cmd == "guide":
+                    guide = None if arg == "off" else int(arg)
+                    _terminal_preview(session, style, letter, [], guide)
                 elif cmd == "glyph":
                     if arg not in session.records:
                         raise ValueError("Unknown glyph ID")
@@ -199,15 +265,37 @@ def tui(root: Path):
                         session.records[letter]
                     ).items():
                         print(f"{key} = {row[index]}")
-                    _terminal_preview(session, style, letter, [])
-                elif cmd in ("preview", "set"):
+                    _terminal_preview(session, style, letter, [], guide)
+                elif cmd in ("preview", "set", "point", "component"):
+                    record = session.records[letter]
                     if not arg and cmd == "preview":
-                        _terminal_preview(session, style, letter, [])
+                        _terminal_preview(session, style, letter, [], guide)
                         continue
-                    key, value = arg.split()
-                    edits = _changes(session.records[letter], key, _number(value))
-                    _terminal_preview(session, style, letter, edits)
-                    if cmd == "set" and edits:
+                    if cmd == "component":
+                        items = record.get("components", [])
+                        if not arg:
+                            for number, item in enumerate(items, 1):
+                                print(number, item)
+                            if not items:
+                                print("No components")
+                            continue
+                        edits = _component_edit(record, _component(items, arg))
+                    elif cmd == "point":
+                        base, x, y = arg.split()
+                        edits = []
+                        for axis, value in enumerate((x, y)):
+                            edits.extend(
+                                _changes(
+                                    record,
+                                    f"{base}/{axis}",
+                                    _snap(_number(value), interval),
+                                )
+                            )
+                    else:
+                        key, value = arg.split()
+                        edits = _changes(record, key, _snap(_number(value), interval))
+                    _terminal_preview(session, style, letter, edits, guide)
+                    if cmd != "preview" and edits:
                         proposal = workspace.propose_change(
                             session.project, session.revision, edits
                         )
@@ -224,9 +312,9 @@ def tui(root: Path):
                     value = int(arg)
                     if input(f"{path} {old} → {value}. Save? [y/N] ").lower() == "y":
                         session.save([{"path": path, "value": value}])
-                elif cmd == "undo":
-                    if input("Undo the last edit? [y/N] ").lower() == "y":
-                        session.undo()
+                elif cmd in ("undo", "redo"):
+                    if input(f"{cmd.title()} the last edit? [y/N] ").lower() == "y":
+                        (session.undo if cmd == "undo" else session.redo)()
                 else:
                     print("Unknown command. Use quit to exit.")
             except EOFError:
@@ -276,8 +364,7 @@ class _CanvasPen(BasePen):
         )
 
 
-def _handle(record, recipe, key):
-    """Return a design-space handle in the glyph's final, translated frame."""
+def _handle(record, key):
     part_id, field = key.split("/", 1)
     part = next(p for p in record["primitives"] if p["id"] == part_id)
     row, index = _coordinates(record)[key]
@@ -297,6 +384,11 @@ def _handle(record, recipe, key):
         if y is None:
             y = (part["y0"] + part["y1"]) / 2
         axis = int(field.startswith("y"))
+    return x, y, axis
+
+
+def _origin(record, recipe):
+    """Source-to-drawn offset for a selected primitive and its control polygon."""
     left = min(
         _expand(p, recipe, record["id"]).bounds[0]
         for p in record["primitives"]
@@ -304,59 +396,303 @@ def _handle(record, recipe, key):
     )
     carve = recipe["carve"]
     shift = carve["baseline_jitter"] * _noise(carve["seed"], record["id"])
-    return x + recipe["spacing"]["left_sb"] - left, y + shift, axis
+    return bearings(record, recipe)[0] - left, shift
+
+
+def _nodes(record):
+    """Return selectable points and anchor/control pairs in native coordinates."""
+    nodes, handles = {}, []
+    for part in record["primitives"]:
+        if "start" not in part:
+            continue
+        name = part["id"]
+        first = previous = part["start"]
+        nodes[f"{name}/start/0"] = first, "anchor"
+        for i, segment in enumerate(part["segments"]):
+            end = segment[-1]
+            base = f"{name}/segments/{i}"
+            if len(segment) == 3:
+                handles.extend(((previous, segment[0]), (end, segment[1])))
+                for j in (0, 1):
+                    nodes[f"{base}/{j}/0"] = segment[j], "control"
+            if end != first or i != len(part["segments"]) - 1:
+                nodes[f"{base}/{len(segment) - 1}/0"] = end, "anchor"
+            previous = end
+    return nodes, handles
+
+
+def _overlay(canvas, record, selection, transform):
+    nodes, handles = _nodes(record)
+    for start, end in handles:
+        canvas.create_line(
+            *transform(*start), *transform(*end), fill="#2889a8", width=1.5
+        )
+    for key, (point, kind) in nodes.items():
+        x, y = transform(*point)
+        if selection in _pair(key):
+            continue
+        painter = canvas.create_rectangle if kind == "anchor" else canvas.create_oval
+        painter(
+            x - 4,
+            y - 4,
+            x + 4,
+            y + 4,
+            fill="#0e7e95" if kind == "anchor" else "#fffdf7",
+            outline="#0e7e95",
+            width=2,
+            tags=(kind, key),
+        )
+
+
+def _guides(canvas, w, h, baseline, scale, offset, width, metrics, extra):
+    # Grid lines are anchored to the font origin, independent of canvas size.
+    for x in range(round(offset % (100 * scale)), w, max(1, round(100 * scale))):
+        canvas.create_line(x, 0, x, h, fill="#f0ece3")
+    for step in range(-2, 9):
+        y = baseline - step * 100 * scale
+        canvas.create_line(0, y, w, y, fill="#f0ece3")
+    for x in (offset, offset + width * scale):
+        canvas.create_line(x, 0, x, h, fill="#c2d4cf", dash=(4, 4))
+    lines = [("CAP", metrics["cap_height"]), ("X", metrics["x_height"]), ("BASE", 0)]
+    if extra:
+        if not -4096 <= int(extra) <= 4096:
+            raise ValueError("Guide Y must be between -4096 and 4096")
+        lines.append(("GUIDE", int(extra)))
+    for title, value in lines:
+        y = baseline - scale * value
+        color = "#b45b33" if title == "GUIDE" else "#57787b"
+        canvas.create_line(
+            0,
+            y,
+            w,
+            y,
+            fill="#db9164" if title == "GUIDE" else "#afc7c4",
+            dash=() if title == "BASE" else (6, 4),
+        )
+        canvas.create_text(
+            14,
+            y - 10,
+            text=f"{title}  {value}",
+            anchor="w",
+            fill=color,
+            font=("DejaVu Sans Mono", 9),
+        )
+
+
+def _skin(window, ttk):
+    style = ttk.Style(window)
+    style.theme_use("clam")
+    window.option_add("*Font", "TkDefaultFont")
+    window.option_add("*TCombobox*Listbox.background", "#132834")
+    window.option_add("*TCombobox*Listbox.foreground", "#f3f7fb")
+    style.configure(
+        ".",
+        background="#12232f",
+        foreground="#f3f7fb",
+        font=("DejaVu Sans", 10),
+        bordercolor="#304452",
+        lightcolor="#304452",
+        darkcolor="#304452",
+        fieldbackground="#0b1923",
+        insertcolor="white",
+        arrowcolor="#94c6d7",
+    )
+    style.configure(
+        "TButton", padding=(10, 7), background="#203846", anchor="center", width=0
+    )
+    style.map("TButton", background=[("active", "#375561")])
+    style.configure(
+        "Save.TButton",
+        background="#ff9d62",
+        foreground="#10212e",
+        font=("DejaVu Sans", 10, "bold"),
+    )
+    style.map("Save.TButton", background=[("active", "#ffc693")])
+    style.configure("TEntry", padding=6)
+    style.configure("TCombobox", padding=6)
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", "#0b1923")],
+        foreground=[("disabled", "#8496a2"), ("readonly", "#f3f7fb")],
+        selectbackground=[("readonly", "#0b1923")],
+        selectforeground=[("readonly", "#f3f7fb")],
+    )
+    style.configure(
+        "Caption.TLabel", foreground="#95b7c5", font=("DejaVu Sans Mono", 9)
+    )
+    style.configure(
+        "Accent.TLabel", foreground="#ffae76", font=("DejaVu Sans Mono", 10, "bold")
+    )
+    style.map("TCheckbutton", background=[("active", "#203846")])
 
 
 def _desktop(window, session):
     import tkinter as tk
     from tkinter import messagebox, ttk
 
-    window.title("Nibfire · Control letters")
-    window.minsize(760, 560)
-    panel = ttk.Frame(window, padding=18)
-    panel.pack(expand=True, fill="both")
+    window.title("Nibfire · Glyph studio")
+    window.minsize(930, 650)
+    window.geometry("1120x740")
+    _skin(window, ttk)
     project = tk.StringVar(value=session.project)
     style = tk.StringVar(value="text")
-    letter = tk.StringVar(value=next(iter(session.records)))
-    stem, coord, status = tk.StringVar(), tk.StringVar(), tk.StringVar()
-    field = tk.StringVar()
-    drag = {}
-    busy = refreshing = False
-    row = ttk.Frame(panel)
+    letter = tk.StringVar(
+        value="S" if "S" in session.records else next(iter(session.records))
+    )
+    field, stem, status, metrics = (tk.StringVar() for _ in range(4))
+    coord = [tk.StringVar(), tk.StringVar()]
+    snap = tk.StringVar(value="1")
+    extra = tk.StringVar()
+    guides, show_points = tk.BooleanVar(value=True), tk.BooleanVar(value=True)
+    component = tk.StringVar(value="O")
+    dx, dy = tk.StringVar(value="0"), tk.StringVar(value="0")
+    drag, pending = {}, []
+    busy = refreshing = dirty = False
+    axis, scale = 0, 1
+
+    header = tk.Frame(window, bg="#081321", padx=18, pady=12)
+    header.pack(fill="x")
+    tk.Label(
+        header,
+        text="Nibfire",
+        font=("DejaVu Sans", 18, "bold"),
+        fg="#ffac72",
+        bg="#081321",
+    ).pack(side="left")
+    tk.Label(
+        header,
+        text="  /  GLYPH STUDIO",
+        font=("DejaVu Sans Mono", 10),
+        fg="#a6b9c7",
+        bg="#081321",
+    ).pack(side="left")
+    main = ttk.Frame(window)
+    main.pack(fill="both", expand=True)
+    sidebar = ttk.Frame(main, padding=(18, 12))
+    sidebar.pack(side="right", fill="y")
+    desk = ttk.Frame(main)
+    desk.pack(side="left", fill="both", expand=True)
+    row = ttk.Frame(desk, padding=(14, 12))
     row.pack(fill="x")
     selectors = []
     for title, variable, choices, width in (
-        ("Project", project, session.projects, 20),
-        ("Style", style, list(session.styles), 9),
-        ("Glyph", letter, list(session.records), 14),
+        ("Project", project, session.projects, 15),
+        ("Style", style, list(session.styles), 8),
+        ("Glyph", letter, list(session.records), 10),
     ):
-        ttk.Label(row, text=title).pack(side="left", padx=6)
-        selector = ttk.Combobox(
+        ttk.Label(row, text=title, style="Caption.TLabel").pack(side="left", padx=6)
+        combo = ttk.Combobox(
             row, textvariable=variable, values=choices, width=width, state="readonly"
         )
-        selector.pack(side="left", padx=(0, 12))
-        selectors.append(selector)
-    canvas = tk.Canvas(panel, width=640, height=320, bg="#fffdf7", highlightthickness=0)
-    canvas.pack(fill="both", expand=True, pady=12)
-    fields = ttk.Frame(panel)
-    fields.pack(fill="x")
-    ttk.Label(fields, text="Style stem").pack(side="left", padx=6)
-    stem_box = ttk.Entry(fields, textvariable=stem, width=7)
-    stem_box.pack(side="left", padx=(0, 14))
-    ttk.Label(fields, text="Shared coordinate").pack(side="left", padx=6)
-    picker = ttk.Combobox(fields, textvariable=field, width=32, state="readonly")
-    picker.pack(side="left", padx=(0, 8))
-    value_box = ttk.Entry(fields, textvariable=coord, width=8)
-    value_box.pack(side="left")
+        combo.pack(side="left", padx=(0, 8))
+        selectors.append(combo)
+    canvas = tk.Canvas(desk, width=490, height=390, bg="#fffdf7", highlightthickness=0)
+    canvas.pack(fill="both", expand=True)
+    footer = ttk.Frame(desk, padding=(16, 10))
+    footer.pack(fill="x")
+    ttk.Label(footer, textvariable=metrics, style="Caption.TLabel").pack(side="left")
+    ttk.Label(
+        footer, text="■ Node   ○ Control   ● Selected", style="Caption.TLabel"
+    ).pack(side="right")
+    tk.Label(
+        window,
+        textvariable=status,
+        fg="#b1d1df",
+        bg="#081321",
+        height=2,
+        font=("DejaVu Sans Mono", 9),
+        anchor="w",
+        justify="left",
+        wraplength=890,
+        padx=16,
+    ).pack(fill="x")
+
+    def section(title):
+        ttk.Label(sidebar, text=title, style="Accent.TLabel").pack(
+            anchor="w", pady=(14, 7)
+        )
+
+    def line():
+        box = ttk.Frame(sidebar)
+        box.pack(fill="x", pady=3)
+        return box
+
+    entries = []
+
+    def entry(parent, label, var, width):
+        ttk.Label(parent, text=label, style="Caption.TLabel").pack(
+            side="left", padx=(0, 5)
+        )
+        widget = ttk.Entry(parent, textvariable=var, width=width)
+        widget.pack(side="left", padx=(0, 7))
+        entries.append(widget)
+        return widget
+
+    section("01   SHARED DRAWING")
+    picker = ttk.Combobox(sidebar, textvariable=field, width=31, state="readonly")
+    picker.pack(fill="x", pady=(0, 5))
     selectors.append(picker)
-    actions = ttk.Frame(panel)
-    actions.pack(fill="x", pady=12)
-    ttk.Label(panel, textvariable=status, wraplength=630).pack(anchor="w")
+    positions = line()
+    x_box = entry(positions, "X", coord[0], 9)
+    y_box = entry(positions, "Y", coord[1], 9)
+    entry(line(), "Style stem width", stem, 8)
+    section("02   CANVAS")
+    view = line()
+    ttk.Checkbutton(
+        view, text="Guides", variable=guides, command=lambda: preview()
+    ).pack(side="left")
+    ttk.Checkbutton(
+        view, text="Nodes", variable=show_points, command=lambda: preview()
+    ).pack(side="right")
+    rules = line()
+    entry(rules, "Snap", snap, 5)
+    entry(rules, "Guide Y", extra, 6)
+    section("03   COMPONENTS")
+    refs = tk.Listbox(
+        sidebar,
+        height=3,
+        exportselection=False,
+        background="#0b1923",
+        foreground="#d7e7ec",
+        selectbackground="#24637b",
+        highlightthickness=0,
+        borderwidth=0,
+        font=("DejaVu Sans Mono", 10),
+    )
+    refs.pack(fill="x", pady=(0, 6))
+    source_row = line()
+    ttk.Label(source_row, text="Source glyph", style="Caption.TLabel").pack(side="left")
+    comp_picker = ttk.Combobox(
+        source_row, textvariable=component, width=14, state="readonly"
+    )
+    comp_picker.pack(side="right")
+    offsets = line()
+    entry(offsets, "ΔX", dx, 8)
+    entry(offsets, "ΔY", dy, 8)
+    actions = line()
+    component_buttons = []
+    for label in ("Add", "Remove"):
+        button = ttk.Button(
+            actions, text=label, command=lambda label=label: reuse(label)
+        )
+        button.pack(side="left", fill="x", expand=True, padx=2)
+        component_buttons.append(button)
 
     def changes():
-        edits = _changes(
-            session.records[letter.get()], field.get(), _number(coord.get())
-        )
+        paths = _pair(field.get())
+        if len(paths) == 1:
+            edits = _changes(
+                session.records[letter.get()], paths[0], _number(coord[axis].get())
+            )
+        else:
+            edits = []
+            for i, key in enumerate(paths):
+                edits.extend(
+                    _changes(
+                        session.records[letter.get()], key, _number(coord[i].get())
+                    )
+                )
+        edits.extend(_component_edit(session.records[letter.get()], pending))
         path, old = session.field(style.get(), "stem")
         value = int(stem.get())
         if value != old:
@@ -366,71 +702,149 @@ def _desktop(window, session):
         return edits
 
     def preview(event=None):
-        nonlocal handle
+        nonlocal dirty, scale
         if refreshing or busy:
             return
-        handle = None
         canvas.delete("all")
         dirty = True
         try:
             edits = changes()
             dirty = bool(edits)
             glyph, record, recipe = _render(session, style.get(), letter.get(), edits)
-            hx, hy, axis = _handle(record, recipe, field.get())
             w, h = canvas.winfo_width(), canvas.winfo_height()
-            top = max(800, hy + 60)
-            bottom = min(-220, hy - 60)
-            half = max(glyph.width / 2, abs(hx - glyph.width / 2)) + 70
-            scale = min(h / (top - bottom), w / (half * 2))
-            baseline = top * scale
+            # Keep high and low translated components visible without moving
+            # ordinary letters relative to the baseline.
+            bounds = glyph.getControlBounds()
+            top = max(805, bounds.yMax + 30)
+            bottom = min(-255, bounds.yMin - 30)
+            scale = min(h / (top - bottom), w / (glyph.width + 230))
+            baseline = (h + (top + bottom) * scale) / 2
             offset = (w - glyph.width * scale) / 2
-            for y, label in ((0, "Baseline"), (recipe["metrics"]["cap_height"], "Cap")):
-                cy = baseline - y * scale
-                canvas.create_line(0, cy, w, cy, fill="#d7c6ad")
-                canvas.create_text(12, cy - 12, text=label, anchor="w", fill="#75634b")
+            if guides.get():
+                _guides(
+                    canvas,
+                    w,
+                    h,
+                    baseline,
+                    scale,
+                    offset,
+                    glyph.width,
+                    recipe["metrics"],
+                    extra.get(),
+                )
             glyph.draw(_CanvasPen(canvas, scale, offset, baseline))
-            x, y = offset + hx * scale, baseline - hy * scale
-            canvas.create_oval(
-                x - 6,
-                y - 6,
-                x + 6,
-                y + 6,
-                fill="#c44913",
-                outline="white",
-                width=2,
-                tags="handle",
-            )
-            handle = (axis, scale)
-            direction = "vertically" if axis else "horizontally"
+            if show_points.get() and field.get():
+                ox, oy = _origin(record, recipe)
+
+                def screen(x, y):
+                    return offset + (x + ox) * scale, baseline - (y + oy) * scale
+
+                native = dict(
+                    record,
+                    primitives=record["primitives"][
+                        : len(session.records[letter.get()]["primitives"])
+                    ],
+                )
+                _overlay(canvas, native, field.get(), screen)
+                hx, hy, _ = _handle(native, field.get())
+                x, y = screen(hx, hy)
+                canvas.create_oval(
+                    x - 7,
+                    y - 7,
+                    x + 7,
+                    y + 7,
+                    fill="#ef7736",
+                    outline="white",
+                    width=2,
+                    tags="handle",
+                )
+            metrics.set(f"{letter.get()}   /   {glyph.width} advance   /   1000 UPM")
             status.set(
-                f"{record['id']} · advance {glyph.width} · drag {direction} · "
-                f"{'unsaved' if dirty else session.revision[:12]}"
+                f"{'Unsaved draft' if dirty else 'Saved'}    {session.revision[:12]}    ·    "
+                "Drag a node or edit its coordinates. Save to review."
             )
         except (ValueError, ForgeError) as exc:
             status.set(str(exc))
         for selector in selectors:
             selector.state(["disabled" if dirty else "!disabled"])
 
-    handle = None
+    def select(key):
+        nonlocal refreshing, axis
+        refreshing = True
+        field.set(key)
+        record = session.records[letter.get()]
+        selected = _pair(key)
+        axis = _handle(record, key)[2] if key else 0
+        values = ["", ""]
+        for i, path in enumerate(selected):
+            row, index = _coordinates(record)[path]
+            values[i if len(selected) == 2 else axis] = str(row[index])
+        for var, value, widget in zip(coord, values, (x_box, y_box), strict=True):
+            var.set(value)
+            widget.state(["!disabled" if value else "disabled"])
+        refreshing = False
+        preview()
 
     def begin(event):
-        if handle is not None and "handle" in canvas.gettags("current"):
-            drag.update(
-                x=event.x,
-                y=event.y,
-                value=_number(coord.get()),
-                axis=handle[0],
-                scale=handle[1],
-            )
+        if busy or not show_points.get():
+            return
+        tags = canvas.gettags("current")
+        if "anchor" in tags or "control" in tags:
+            if dirty:
+                status.set("Save or reload before selecting a different point.")
+                return
+            select(tags[1])
+        elif "handle" not in tags:
+            return
+        drag.update(x=event.x, y=event.y, scale=scale, values=[v.get() for v in coord])
 
     def move(event):
-        if drag and not busy:
-            delta = drag["y"] - event.y if drag["axis"] else event.x - drag["x"]
-            coord.set(str(drag["value"] + round(delta / drag["scale"])))
+        nonlocal refreshing
+        if not drag or busy:
+            return
+        try:
+            step = int(snap.get())
+            _snap(0, step)
+        except ValueError:
+            status.set("Snap must be an integer from 0 to 1000.")
+            return
+        refreshing = True
+        for i, delta in enumerate((event.x - drag["x"], drag["y"] - event.y)):
+            value = drag["values"][i]
+            if value:
+                coord[i].set(
+                    str(_snap(_number(value) + round(delta / drag["scale"]), step))
+                )
+        refreshing = False
+        preview()
 
-    canvas.bind("<ButtonPress-1>", begin)
-    canvas.bind("<B1-Motion>", move)
-    canvas.bind("<ButtonRelease-1>", lambda _event: drag.clear())
+    def show_refs():
+        refs.delete(0, "end")
+        for part in pending:
+            refs.insert("end", f" {part['glyph']}   ({part['dx']}, {part['dy']})")
+        if not pending:
+            refs.insert("end", " No linked glyphs")
+
+    def reuse(label):
+        try:
+            if label == "Add":
+                command = f"{component.get()} {dx.get()} {dy.get()}"
+            else:
+                if not refs.curselection() or not pending:
+                    raise ValueError("Select a component to remove")
+                command = f"remove {refs.curselection()[0] + 1}"
+            proposed = _component(pending, command)
+            _render(
+                session,
+                style.get(),
+                letter.get(),
+                _component_edit(session.records[letter.get()], proposed),
+            )
+            pending[:] = proposed
+            show_refs()
+            preview()
+        except (ForgeError, ValueError) as exc:
+            status.set(str(exc))
 
     def refresh(event=None):
         nonlocal refreshing
@@ -445,15 +859,20 @@ def _desktop(window, session):
         selectors[2].configure(values=list(session.records))
         if letter.get() not in session.records:
             letter.set(next(iter(session.records)))
-        options = _coordinates(session.records[letter.get()])
+        choices = [name for name in session.records if name != letter.get()]
+        comp_picker.configure(values=choices)
+        if component.get() not in choices:
+            component.set(choices[0] if choices else "")
+        record = session.records[letter.get()]
+        pending[:] = record.get("components", [])
+        show_refs()
+        options = _coordinates(record)
         picker.configure(values=list(options))
-        if field.get() not in options:
-            field.set("bridge/y" if "bridge/y" in options else next(iter(options)))
-        row, index = options[field.get()]
-        coord.set(str(row[index]))
+        key = field.get()
+        if key not in options:
+            key = "bridge/y" if "bridge/y" in options else next(iter(options), "")
         stem.set(str(session.field(style.get(), "stem")[1]))
-        refreshing = False
-        preview()
+        select(key)
 
     def perform(action):
         nonlocal busy
@@ -475,21 +894,31 @@ def _desktop(window, session):
                 ):
                     return
                 session.save(edits)
-            elif action == "Undo":
+            elif action in ("Undo", "Redo"):
+                if dirty:
+                    status.set("Save or reload before navigating history.")
+                    return
                 if not messagebox.askyesno(
-                    "Undo", "Revert last saved edit?", parent=window
+                    action, f"{action} the last saved edit?", parent=window
                 ):
                     return
-                session.undo()
+                (session.undo if action == "Undo" else session.redo)()
             elif action == "Reload":
                 session.open(session.project)
             else:
                 if changes():
                     status.set("Save or reload before proofing")
                     return
-                busy = True
                 status.set("Building HERO STONE…")
-                for control in [*selectors, *buttons, stem_box, value_box]:
+                busy = True
+                controls = [
+                    *selectors,
+                    *buttons,
+                    *entries,
+                    *component_buttons,
+                    comp_picker,
+                ]
+                for control in controls:
                     control.state(["disabled"])
                 task = pool.submit(session.proof, style.get(), "HERO STONE")
 
@@ -499,8 +928,9 @@ def _desktop(window, session):
                         window.after(100, finish)
                         return
                     busy = False
-                    for control in [*selectors, *buttons, stem_box, value_box]:
+                    for control in controls:
                         control.state(["!disabled"])
+                    refresh()
                     try:
                         status.set(task.result())
                     except ForgeError as exc:
@@ -513,14 +943,22 @@ def _desktop(window, session):
             status.set(str(exc))
 
     buttons = []
-    for label in ("Save", "Undo", "Reload", "Build proof"):
-        button = ttk.Button(actions, text=label, command=lambda a=label: perform(a))
-        button.pack(side="left", padx=5)
+    for label in ("Save", "Build proof", "Reload", "Redo", "Undo"):
+        button = ttk.Button(
+            header,
+            text=label,
+            command=lambda action=label: perform(action),
+            style="Save.TButton" if label == "Save" else "TButton",
+        )
+        button.pack(side="right", padx=4)
         buttons.append(button)
     for selector in selectors:
         selector.bind("<<ComboboxSelected>>", refresh)
     canvas.bind("<Configure>", preview)
-    for var in (stem, coord):
+    canvas.bind("<ButtonPress-1>", begin)
+    canvas.bind("<B1-Motion>", move)
+    canvas.bind("<ButtonRelease-1>", lambda _event: drag.clear())
+    for var in (stem, *coord, extra):
         var.trace_add("write", lambda *_: preview())
     refresh()
     with ThreadPoolExecutor(max_workers=1) as pool:

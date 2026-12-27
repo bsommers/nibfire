@@ -1,3 +1,7 @@
+# Upgrade to Nibfire 0.3
+
+Back up projects and history before updating. Run `uv sync --locked --extra qa` for the complete verification environment. Existing recipes and drawings stay in place. Build again to pick up compiler changes. Initialize a fresh extended project under another ID to compare the revised metrics, coverage and kerning. Review differences before transferring edits and renew revision-bound rights records after changes. See [history](EDITING.md).
+
 # Moving from Font Forge 0.1 to Nibfire 0.2
 
 The local checkout folder can retain its existing name. From that directory update the Git remote, refresh the environment and confirm the workspace.

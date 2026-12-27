@@ -15,7 +15,8 @@ from tempfile import TemporaryDirectory
 
 import ufoLib2
 import uharfbuzz as hb
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables.ttProgram import Program
 
 from .errors import ForgeError
 from .licensing import COPYRIGHT, LICENSE_TEXT, LICENSE_URL, OFL
@@ -45,6 +46,10 @@ def digest(data):
 def make_ufo(document, style):
     from .drawing import draw
 
+    if any("components" in record for record in document["glyphs"]):
+        from .source import resolve
+
+        document = resolve(document)
     font = ufoLib2.Font()
     info = font.info
     info.unitsPerEm = document["upm"]
@@ -55,7 +60,7 @@ def make_ufo(document, style):
         info.openTypeNameLicense = "This Font Software is licensed under the SIL Open Font License, Version 1.1."
         info.openTypeNameLicenseURL = LICENSE_URL
         info.versionMajor = 0
-        info.versionMinor = 200
+        info.versionMinor = 300
     metrics = style["metrics"]
     info.ascender = info.openTypeHheaAscender = metrics["ascender"]
     info.descender = info.openTypeHheaDescender = metrics["descender"]
@@ -77,6 +82,9 @@ def make_ufo(document, style):
     space = font.newGlyph("space")
     space.unicode = 32
     space.width = 280
+    nbsp = font.newGlyph("uni00A0")
+    nbsp.unicode = 160
+    nbsp.width = space.width
     for record in document["glyphs"]:
         glyph = font.newGlyph(record["id"])
         glyph.unicode = record["unicode"]
@@ -84,11 +92,18 @@ def make_ufo(document, style):
             draw(glyph, record, style)
         except (ValueError, ArithmeticError, TypeError, KeyError) as exc:
             raise ForgeError("INVALID_SOURCE", f"{glyph.name}: {exc}") from exc
+    operators = [
+        font[name] for name in ("plus", "equal", "less", "greater") if name in font
+    ]
+    for glyph in operators:
+        width = max(item.width for item in operators)
+        glyph.move((round((width - glyph.width) / 2), 0))
+        glyph.width = width
     names = {chr(g.unicode): g.name for g in font if g.unicode is not None}
     for pair, value in sorted(document.get("kerning", {}).items()):
         font.kerning[names[pair[0]], names[pair[1]]] = value
     if "E.ss01" in font:
-        font.features.text = "feature ss01 { sub E by E.ss01; } ss01;"
+        font.features.text = 'feature ss01 { featureNames { name "Rounded E"; }; sub E by E.ss01; } ss01;'
     font.glyphOrder = [g.name for g in font]
     return font
 
@@ -108,7 +123,7 @@ def check_binary(data, family, codepoints):
         for name in [".notdef", *cmap.values()]:
             shape = font["glyf"][name]
             advance = font["hmtx"][name][0]
-            if name == "space":
+            if name in {cmap.get(32), cmap.get(160)}:
                 require(advance == 280 and not shape.numberOfContours, "Invalid space")
                 continue
             require(
@@ -258,8 +273,18 @@ def compile_cut(root, project, style, revision, document, recipe):
             raise ForgeError(
                 "COMPILER_FAILED", "fontmake failed", exit=exc.returncode
             ) from exc
+        # Use smart dropout control at small sizes for the unhinted outlines.
+        with TTFont(stage / "font.ttf", recalcTimestamp=False) as ttf:
+            prep = newTable("prep")
+            prep.program = Program()
+            prep.program.fromAssembly(
+                ["PUSHW[ ] 511", "SCANCTRL[ ]", "PUSHB[ ] 4", "SCANTYPE[ ]"]
+            )
+            ttf["prep"] = prep
+            ttf["maxp"].maxStackElements = max(1, ttf["maxp"].maxStackElements)
+            ttf.save(stage / "font.ttf")
         codepoints = sorted(
-            [32]
+            [32, 160]
             + [r["unicode"] for r in document["glyphs"] if r["unicode"] is not None]
         )
         check_binary((stage / "font.ttf").read_bytes(), recipe["family"], codepoints)

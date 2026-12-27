@@ -30,6 +30,8 @@ _COMMANDS = {
     "specimen": "render a proof from a completed build",
     "propose": "preview a list of changes without writing",
     "apply": "apply a reviewed list of changes",
+    "redo": "reapply the last undone edit",
+    "quality": "render a proof matrix and compare against an optional baseline",
     "undo": "restore the preceding source revision",
     "package": "prepare a local review ZIP with rights and checksums",
 }
@@ -62,6 +64,11 @@ def _parse(argv):
         allow_abbrev=False,
         description="Create and compile a font project in the current workspace.",
     )
+    from importlib.metadata import version
+
+    parser.add_argument(
+        "--version", action="version", version="Nibfire " + version("nibfire")
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     for name, help_text in _COMMANDS.items():
         command = commands.add_parser(
@@ -77,17 +84,30 @@ def _parse(argv):
                 action="store_true",
                 help="use the expanded starter repertoire",
             )
-        if name in ("build", "validate", "specimen"):
+        if name in ("build", "validate", "specimen", "quality"):
             command.add_argument("--style", required=True, choices=("text", "display"))
-        if name in ("validate", "specimen"):
+        if name in ("validate", "specimen", "quality"):
             command.add_argument("--build-id", required=True)
-        if name == "specimen":
+        if name == "quality":
+            command.add_argument("--baseline", help="reference build ID for this cut")
+            command.add_argument(
+                "--fontbakery",
+                action="store_true",
+                help="run the universal profile offline",
+            )
+            command.add_argument(
+                "--tolerance",
+                type=int,
+                default=0,
+                help="allowed changed pixels per size",
+            )
+        if name in ("specimen", "quality"):
             command.add_argument("--text", default="HERO STONE")
         if name == "package":
             command.add_argument(
                 "--rights", required=True, type=Path, help="workspace rights JSON file"
             )
-        if name in ("build", "propose", "apply", "undo", "package"):
+        if name in ("build", "propose", "apply", "undo", "redo", "package"):
             command.add_argument(
                 "--revision",
                 required=name != "build",
@@ -100,7 +120,7 @@ def _parse(argv):
                 required=True,
                 help="JSON list of path and value objects",
             )
-        if name in ("apply", "undo"):
+        if name in ("apply", "undo", "redo"):
             command.add_argument(
                 "--confirm",
                 action="store_true",
@@ -171,6 +191,18 @@ def _run(args):
             from .package import prepare
 
             return prepare(workspace, project, args.revision, args.rights)
+        if name == "quality":
+            return workspace.quality(
+                project,
+                args.style,
+                args.build_id,
+                baseline=args.baseline,
+                fontbakery=args.fontbakery,
+                text=args.text,
+                tolerance=args.tolerance,
+            )
+        if name == "redo":
+            return workspace.redo(project, args.revision)
         if name == "undo":
             return workspace.undo(project, args.revision)
         raise AssertionError(name)

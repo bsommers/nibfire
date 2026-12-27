@@ -1,5 +1,11 @@
 # Project state
 
+## v0.3.0
+
+Mythic Uncial remains the reference family. See the [release notes](RELEASE-0.3.md) and [quality checks](QUALITY.md) for the current scope. The SDK exercises ten tools. Host-specific discovery, accessibility and printed proofs still need manual review.
+
+## Earlier milestones
+
 Owner @bsommers. The initial checkout contained three local notes and a codex-coding scaffold without an application. [Research](RESEARCH.md) records the evidence. Private notes remain local.
 
 The first implementation compiles Text and Display as UFO 3 and static TTF from one original eight-letter starter. An independent read-back checks metrics, coverage, counters and names. HarfBuzz checks proof strings before HTML generation. Deterministic build tests exercise two fresh workspaces. Drawing uses PathOps before compilation. A redundant compiler overlap pass failed on mixed curves in R, so the compiler preserves the premerged contours.

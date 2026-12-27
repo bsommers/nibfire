@@ -17,7 +17,7 @@ Open the printed one-time link within five minutes on the same computer. Keep th
 
 ## Save or reject an edit
 
-Choose **Display stem width**, enter 120 units and select **Review change**. Check the old and new values and affected styles. Cancel to discard the proposed edit or select **Save change** to write it and build the pair again. Editing **Shared H crossbar height** changes both cuts. **Undo last edit** asks for confirmation before restoring the previous file. See [editing](EDITING.md) for formatting, history and concurrency limits.
+Choose **Display stem width**, enter 120 units and select **Review change**. Check the old and new values and affected styles. Cancel to discard the proposed edit or select **Save change** to write it and build the pair again. Editing **Shared H crossbar height** changes both cuts. **Undo last edit** asks for confirmation before restoring the previous file. Redo reapplies the last undone edit. See [editing](EDITING.md) for formatting, history and concurrency limits.
 
 | Problem | Recovery |
 | --- | --- |

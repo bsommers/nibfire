@@ -10,8 +10,9 @@ For the full workflow install [codex-coding](https://github.com/bsommers/codex-c
 
 ```sh
 uv tool install 'git+https://github.com/bsommers/codex-coding.git@83fa43a15e57e094f03f8ea5d2b9efd59d80f119'
-uv sync --locked --python 3.13
-uv run --locked python -m unittest discover -s tests -v
+uv sync --locked --extra qa --python 3.13
+uv run --locked --extra qa python -m unittest discover -s tests -v
+uv run --locked --extra qa python scripts/verify_fonts.py
 codex-harness doctor
 codex-harness validate-instructions --personal
 codex-harness validate

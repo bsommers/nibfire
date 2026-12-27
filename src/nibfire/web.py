@@ -62,12 +62,14 @@ def _dispatch(workspace, request):
             "coverage": [
                 chr(g["unicode"]) for g in glyphs["glyphs"] if g["unicode"] is not None
             ]
-            + [" "],
+            + [" ", "\u00a0"],
         }
     if action == "propose":
         return asdict(workspace.propose_change(project, revision, changes))
     if action == "apply" and request.get("confirm") is True:
         return asdict(workspace.apply_change(project, revision, changes))
+    if action == "redo" and request.get("confirm") is True:
+        return asdict(workspace.redo(project, revision))
     if action == "undo" and request.get("confirm") is True:
         return asdict(workspace.undo(project, revision))
     if action == "proof" and isinstance(revision, str):
@@ -115,7 +117,10 @@ class _Handler(BaseHTTPRequestHandler):
             "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         )
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            return  # The browser closed or navigated away while the build ran.
 
     def _allowed(self, post=False):
         expected = [f"http://{self.server.host}"]

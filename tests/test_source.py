@@ -97,3 +97,66 @@ class SourceTests(unittest.TestCase):
         moved = self.directory.rename(self.root / "moved")
         self.directory.symlink_to(moved)
         self.load_error("ACCESS_DENIED")
+
+    def test_nested_components_preserve_source_and_translate_geometry(self):
+        data = self.glyphs
+        data["glyphs"].extend(
+            [
+                {
+                    "id": "B",
+                    "unicode": 66,
+                    "primitives": [],
+                    "components": [{"glyph": "R", "dx": 11, "dy": -5}],
+                },
+                {
+                    "id": "C",
+                    "unicode": 67,
+                    "primitives": [],
+                    "components": [{"glyph": "B", "dx": 3, "dy": 7}],
+                },
+            ]
+        )
+        resolved = source.resolve(data)
+        parts = resolved["glyphs"][-1]["primitives"]
+        self.assertEqual(parts[0]["x"], 114)
+        self.assertEqual(parts[1]["start"], [114, 702])
+        self.assertEqual(parts[1]["segments"][0][0], [275, 702])
+        self.assertEqual(len({p["id"] for p in parts}), len(parts))
+        self.assertEqual(data["glyphs"][-1]["primitives"], [])
+        self.assertNotIn("components", resolved["glyphs"][-1])
+
+    def test_load_rejects_cycles_and_excess_component_expansion(self):
+        path = self.directory / "glyphs.json"
+        for first, second in (("C", 1), ("H", 10)):
+            data = json.loads(json.dumps(self.glyphs))
+            data["glyphs"].extend(
+                [
+                    {
+                        "id": "B",
+                        "unicode": 66,
+                        "primitives": [],
+                        "components": [{"glyph": first, "dx": 0, "dy": 0}] * second,
+                    },
+                    {
+                        "id": "C",
+                        "unicode": 67,
+                        "primitives": [],
+                        "components": [{"glyph": "B", "dx": 0, "dy": 0}] * second,
+                    },
+                ]
+            )
+            path.write_text(json.dumps(data))
+            self.load_error()
+        previous = "O"
+        for name in "abcdefghijklmnopq":
+            self.glyphs["glyphs"].append(
+                {
+                    "id": name,
+                    "unicode": ord(name),
+                    "primitives": [],
+                    "components": [{"glyph": previous, "dx": 0, "dy": 0}],
+                }
+            )
+            previous = name
+        path.write_text(json.dumps(self.glyphs))
+        self.load_error()

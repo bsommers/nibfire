@@ -107,6 +107,48 @@ class ClientTests(unittest.TestCase):
         session.open("extended")
         self.assertEqual(session.records["c"]["primitives"][0]["segments"][0][1][0], 45)
 
+    def test_terminal_snap_guide_point_and_redo(self):
+        output = io.StringIO()
+        commands = [
+            "glyph S",
+            "guide 400",
+            "snap 10",
+            "point ribbon/segments/0/0 374 737",
+            "y",
+            "undo",
+            "y",
+            "redo",
+            "y",
+            "quit",
+        ]
+        with patch("builtins.input", side_effect=commands), redirect_stdout(output):
+            tui(self.root)
+        self.assertIn("Horizontal guide at 400", output.getvalue())
+        self.assertIn("ribbon/segments/0/0/0 368 → 370", output.getvalue())
+        record = _Session(self.root, self.workspace).records["S"]
+        self.assertEqual(record["primitives"][0]["segments"][0][0], [370, 740])
+
+    def test_terminal_component_preview_commit_and_remove(self):
+        output = io.StringIO()
+        commands = [
+            "glyph H",
+            "component H 0 0",
+            "component O 650 0",
+            "y",
+            "component",
+            "component remove 1",
+            "y",
+            "undo",
+            "y",
+            "quit",
+        ]
+        with patch("builtins.input", side_effect=commands), redirect_stdout(output):
+            tui(self.root)
+        self.assertIn("Circular", output.getvalue())
+        self.assertIn("/components/H", output.getvalue())
+        record = _Session(self.root, self.workspace).records["H"]
+        self.assertEqual(record["components"], [{"glyph": "O", "dx": 650, "dy": 0}])
+
     def test_desktop_drag_and_confirm(self):
         """Run under xvfb-run when available. Never connect to the user's display."""
         import importlib.util
@@ -156,7 +198,7 @@ def _exercise_tk(root):
         def exercise():
             try:
                 widgets = list(children(window))
-                _, _, letter, field = (
+                field, component, _, _, letter = (
                     w for w in widgets if isinstance(w, ttk.Combobox)
                 )
                 for selector, name in ((letter, "O"), (field, "bowl/rx")):
@@ -183,6 +225,56 @@ def _exercise_tk(root):
                     save.invoke()
                     if "/glyphs/O/bowl/rx" not in review.call_args.args[1]:
                         raise AssertionError("Unexpected review target")
+
+                buttons = {w["text"]: w for w in widgets if isinstance(w, ttk.Button)}
+                entries = [w for w in widgets if type(w) is ttk.Entry]
+                _, _, _, snap, guide, dx, _ = entries
+                letter.set("S")
+                letter.event_generate("<<ComboboxSelected>>")
+                snap.delete(0, "end")
+                snap.insert(0, "10")
+                guide.insert(0, "380")
+                coords = canvas.coords("ribbon/segments/0/0/0")
+                x, y = (
+                    round((coords[0] + coords[2]) / 2),
+                    round((coords[1] + coords[3]) / 2),
+                )
+                canvas.event_generate("<Motion>", x=x, y=y)
+                canvas.event_generate("<ButtonPress-1>", x=x, y=y)
+                canvas.event_generate("<B1-Motion>", x=x + 9, y=y + 6)
+                canvas.event_generate("<ButtonRelease-1>", x=x + 9, y=y + 6)
+                if field.get() != "ribbon/segments/0/0/0":
+                    raise AssertionError("Click failed to select a Bézier handle")
+                with patch("tkinter.messagebox.askyesno", return_value=True):
+                    save.invoke()
+                    curve = session.records["S"]["primitives"][0]
+                    point = curve["segments"][0][0]
+                    if point[0] % 10 or point[1] % 10 or point[1] >= 740:
+                        raise AssertionError("Two-axis drag did not snap")
+                    buttons["Undo"].invoke()
+                    if session.records["S"]["primitives"][0]["segments"][0][0] != [
+                        368,
+                        740,
+                    ]:
+                        raise AssertionError("Undo failed")
+                    buttons["Redo"].invoke()
+                    if session.records["S"]["primitives"][0]["segments"][0][0] != point:
+                        raise AssertionError("Redo failed")
+                    component.set("O")
+                    dx.delete(0, "end")
+                    dx.insert(0, "600")
+                    buttons["Add"].invoke()
+                    save.invoke()
+                    if session.records["S"]["components"] != [
+                        {"glyph": "O", "dx": 600, "dy": 0}
+                    ]:
+                        raise AssertionError("Linked glyph was not saved")
+                    refs = next(w for w in widgets if isinstance(w, tk.Listbox))
+                    refs.selection_set(0)
+                    buttons["Remove"].invoke()
+                    save.invoke()
+                    if session.records["S"].get("components"):
+                        raise AssertionError("Component removal failed")
             finally:
                 window.destroy()
 

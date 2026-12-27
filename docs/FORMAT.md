@@ -26,11 +26,11 @@ Stem and bar coordinates describe centerlines. A diagonal takes two distinct end
 
 ## Extended repertoire
 
-The loader requires the eight pilot records and accepts further printable ASCII glyphs and áàâäéèêëíìîïóòôöúùûüñç. Use Adobe glyph names such as zero and eacute. Accent records have independent outlines. The samples use precomposed characters. Combining marks and other scripts are outside this preview.
+The loader requires the eight pilot records and accepts further printable ASCII glyphs, nonbreaking space and both cases of áàâäéèêëíìîïóòôöúùûüñç. Use Adobe glyph names such as zero and eacute. Accent records have independent outlines. The samples use precomposed characters. Combining marks and other scripts are outside this preview.
 
 A stroke primitive has an id, type stroke, start coordinate and segments. Each segment contains one endpoint for a line or two control points and an endpoint for a cubic. A final endpoint equal to the start closes the stroke. The engine expands strokes using the cut's horizontal and vertical widths. A cubic primitive instead describes a closed filled shape with a boolean hole flag.
 
-The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. 42 starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
+The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. 90 starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
 
 ## Style recipe
 
@@ -40,16 +40,16 @@ Example `display.yaml` uses a restricted YAML mapping of scalar values. Units ar
 schema: 1
 family: Mythic Uncial Display
 style: Regular
-metrics: {cap_height: 700, x_height: 510, ascender: 770, descender: -230, line_gap: 140}
+metrics: {cap_height: 700, x_height: 510, ascender: 990, descender: -250, line_gap: 0}
 stroke: {stem_width: 118, bar_width: 72}
 terminals: {serif_width: 64, serif_height: 46, bevel: 12}
 carve: {baseline_jitter: 9, edge_roughness: 2.5, seed: 42}
 spacing: {left_sb: 72, right_sb: 72, tracking: 28}
 ```
 
-For `text.yaml` use family Mythic Uncial, Regular. Keep cap height 700. Use x-height 490, ascender 760, descender −220 and line gap 120. Set stem and bar widths to 68 and 54, serif width and height to 24 and 18, bearings to 55 each, seed to 42 and all effects and tracking to zero.
+For `text.yaml` use family Mythic Uncial, Regular. Keep cap height 700. Use x-height 490, ascender 980, descender −250 and line gap 0. Set stem and bar widths to 68 and 54, serif width and height to 24 and 18, bearings to 55 each, seed to 42 and all effects and tracking to zero.
 
-Expand strokes with terminals, apply bounded bevels and deterministic texture keyed by glyph, contour and point identity, then union overlaps and round once. Reject collapsed counters. Translate the final ink minimum to the left bearing. Advance equals ink width plus both bearings plus tracking. For 500 units of ink in Display, advance is 672. Do not add CSS tracking again. Space uses its own advance. Record overshoot and bounds against line metrics.
+Expand strokes with terminals, apply bounded bevels and deterministic texture keyed by glyph, contour and point identity, then union overlaps and round once. Reject collapsed counters. Apply optical corrections to round and diagonal edges. Math symbols share an advance. For an unadjusted glyph, translate the final ink minimum to the left bearing. Advance equals ink width plus both bearings plus tracking. For 500 units of ink in Display, advance is 672. Do not add CSS tracking again. Space uses its own advance. Record overshoot and bounds against line metrics.
 
 ## Build record
 

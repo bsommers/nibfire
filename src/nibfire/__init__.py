@@ -53,7 +53,7 @@ class Workspace:
             revision,
             list(styles),
             sorted(
-                [" "]
+                [" ", "\u00a0"]
                 + [chr(g["unicode"]) for g in doc["glyphs"] if g["unicode"] is not None]
             ),
         )
@@ -113,3 +113,32 @@ p{{font-family:Proof;white-space:pre-wrap}}small{{color:#70ead7}}</style>
         from .edits import undo
 
         return undo(self.root, project, revision)
+
+    def redo(self, project, revision):
+        from .edits import redo
+
+        return redo(self.root, project, revision)
+
+    def quality(
+        self,
+        project,
+        style,
+        build_id,
+        *,
+        baseline=None,
+        fontbakery=False,
+        text="HERO STONE",
+        tolerance=0,
+    ):
+        from .quality import audit
+
+        return audit(
+            self.root,
+            project,
+            style,
+            build_id,
+            baseline=baseline,
+            fontbakery=fontbakery,
+            text=text,
+            tolerance=tolerance,
+        )

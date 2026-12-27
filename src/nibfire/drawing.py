@@ -359,6 +359,24 @@ def _expand(p, style, name):
     return path
 
 
+def bearings(record, style):
+    """Reduce optical white around round and diagonal lowercase edges."""
+    import unicodedata
+
+    code = record.get("unicode")
+    letter = unicodedata.normalize("NFD", chr(code))[0] if code else ""
+    spacing = style["spacing"]
+
+    def edge(amount, rounded):
+        if letter and letter in rounded:
+            return max(0, amount - 10)
+        if letter and letter in "vwxy":
+            return max(0, amount - 7)
+        return amount
+
+    return edge(spacing["left_sb"], "acdegoq"), edge(spacing["right_sb"], "bceop")
+
+
 def draw(glyph, record, style):
     """Resolve overlapping strokes and cut holes before assigning side bearings."""
     parts = record["primitives"]
@@ -391,8 +409,15 @@ def draw(glyph, record, style):
     spacing, carve = style["spacing"], style["carve"]
     left, _, right, _ = ink.bounds
     shift = carve["baseline_jitter"] * _noise(carve["seed"], record["id"])
-    offset = (1, 0, 0, 1, spacing["left_sb"] - left, shift)
+    lsb, rsb = bearings(record, style)
+    offset = (1, 0, 0, 1, lsb - left, shift)
     ink.draw(TransformPen(RoundingPen(glyph.getPen()), offset))
-    glyph.width = round(
-        right - left + spacing["left_sb"] + spacing["right_sb"] + spacing["tracking"]
-    )
+    # Boolean operations can round two adjacent points onto the same grid cell.
+    for contour in glyph:
+        for i in reversed(range(len(contour))):
+            point, previous = contour[i], contour[i - 1]
+            if point.type == "line" and (point.x, point.y) == (previous.x, previous.y):
+                del contour[i]
+        if len(contour) < 3:
+            raise ValueError("Contour collapsed during grid fitting")
+    glyph.width = round(right - left + lsb + rsb + spacing["tracking"])

@@ -229,5 +229,123 @@
       "No public release or clearance"
     ],
     "remaining": []
+  },
+  "M09": {
+    "objective": "Refine Mythic Uncial spacing and rendering",
+    "scope": "Nibfire 0.3",
+    "dependencies": [
+      "M08"
+    ],
+    "deliverables": [
+      "Refine Mythic Uncial spacing and rendering"
+    ],
+    "acceptance": [
+      "AC-009"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/drawing.py",
+      "src/nibfire/repertoire.py",
+      "src/nibfire/engine.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local POSIX workspaces, Latin reference family"
+    ],
+    "remaining": []
+  },
+  "M10": {
+    "objective": "Edit curves, snap to guides, reuse components and preserve history",
+    "scope": "Nibfire 0.3",
+    "dependencies": [
+      "M09"
+    ],
+    "deliverables": [
+      "Edit curves, snap to guides, reuse components and preserve history"
+    ],
+    "acceptance": [
+      "AC-010"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/clients.py",
+      "src/nibfire/components.py",
+      "src/nibfire/edits.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local POSIX workspaces, Latin reference family"
+    ],
+    "remaining": []
+  },
+  "M11": {
+    "objective": "Review AI proposals with visual comparisons",
+    "scope": "Nibfire 0.3",
+    "dependencies": [
+      "M10"
+    ],
+    "deliverables": [
+      "Review AI proposals with visual comparisons"
+    ],
+    "acceptance": [
+      "AC-011"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/assistant.py",
+      "src/nibfire/server.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local POSIX workspaces, Latin reference family"
+    ],
+    "remaining": []
+  },
+  "M12": {
+    "objective": "Verify the v0.3 distribution and both reference cuts",
+    "scope": "Nibfire 0.3",
+    "dependencies": [
+      "M11"
+    ],
+    "deliverables": [
+      "Verify the v0.3 distribution and both reference cuts"
+    ],
+    "acceptance": [
+      "AC-012"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/quality.py",
+      "src/nibfire/cli.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local POSIX workspaces, Latin reference family"
+    ],
+    "remaining": []
   }
 }

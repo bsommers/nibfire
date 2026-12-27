@@ -1,6 +1,6 @@
 "use strict";
 const el = id => document.getElementById(id);
-const controls = ["projects", "create", "start", "refresh", "build", "undo", "review", "value", "parameter", "words"];
+const controls = ["projects", "create", "start", "refresh", "build", "undo", "redo", "review", "value", "parameter", "words"];
 let token = location.hash.slice(1) || sessionStorage.getItem("session");
 history.replaceState(null, "", "/");
 let current, pending, fonts = [];
@@ -154,14 +154,16 @@ el("reject").onclick = () => el("confirm").close();
 el("save").onclick = () => {
   el("confirm").close();
   run(async () => {
+    status("Saving the reviewed change…");
     await api("apply", {...pending, confirm:true});
     await openProject(current.project);
   });
 };
-el("undo").onclick = () => {
-  if (!window.confirm("Restore the previous source for " + current.project + "?")) return;
+for (const action of ["undo","redo"]) el(action).onclick = () => {
+  if (!window.confirm("Confirm " + action + " for " + current.project + "?")) return;
   run(async () => {
-    await api("undo", {...snapshot(), confirm:true});
+    status("Restoring the selected revision…");
+    await api(action, {...snapshot(), confirm:true});
     await openProject(current.project);
   });
 };

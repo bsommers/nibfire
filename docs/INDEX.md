@@ -2,6 +2,7 @@
 
 | Goal | Reading order |
 | --- | --- |
+| Verify v0.3 | [Release notes](RELEASE-0.3.md) → [Quality checks](QUALITY.md) |
 | Understand the project | [Home](../README.md) → [Migration](MIGRATION.md) → [requirements](SPEC.md) → [research](RESEARCH.md) |
 | Make and review a proof | [Human guide](USER-GUIDE.md) → [source format](FORMAT.md) → [example inputs](../examples/proof.json) |
 | Review and hand off | [Editing](EDITING.md) → [Desktop and terminal](DESKTOP.md) → [Web proof desk](WEB.md) → [Review archives](PACKAGING.md) |
