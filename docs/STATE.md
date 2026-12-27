@@ -7,3 +7,7 @@ The first implementation compiles Text and Display as UFO 3 and static TTF from 
 Local source edits support preview, revision checks, a single-file replacement and one undo. The five stdio MCP operations were exercised using a child process. Host-specific configuration needs separate review. Terminal and Tk clients use the same Python operations.
 
 Use trusted local POSIX workspaces. The complete isolation and accessibility targets remain open. An automated gate reports checks only. A maintainer must review original family rights, visual quality, name availability and distribution terms before public font releases.
+
+The extended starter adds printable ASCII, 22 lowercase accents and an unencoded rounded E through ss01. Tests check kerning with HarfBuzz and both source and binary coverage. Terminal and Tk controls edit scalar geometry and individual curve coordinates. An Xvfb exercise covers drag, cancellation and save. Chromium exercised the web desk, including its narrow layout, proposal review, undo and unsupported characters. Tests also prepare deterministic local archives from a renamed family and reopen WOFF2 outputs.
+
+Remaining manual checks include assistive technology trials, real host launches in Codex, Claude Desktop and VS Code, and optical review at paragraph length. There is no support claim for an entire language. The local compiler is intended for a trusted user. Release preparation ends at the local review ZIP. No registry upload, hosted deployment or public font release has been performed.

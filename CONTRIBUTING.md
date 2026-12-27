@@ -1,6 +1,6 @@
 # Contributing
 
-Start with [project state](docs/STATE.md) and [the plan](docs/PLAN.md). This is a design-stage project. A useful first contribution is a small, original test case.
+Start with [project state](docs/STATE.md) and [the plan](docs/PLAN.md). This is a developer preview with runnable clients and a shared Python engine. A useful first contribution is a small, original test case.
 
 1. Fork and clone the repository. Create a topic branch with `git switch -c proof-spacing`.
 2. Identify a requirement and an observable defect. For example, propose adding TOOTH to the proof samples to expose the T overhang and spacing between round forms.

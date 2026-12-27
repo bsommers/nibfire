@@ -97,13 +97,28 @@ class EngineTests(unittest.TestCase):
         w = self.workspace()
         snapshot = w.init("extended", extended=True)
         characters = "".join(map(chr, range(32, 127)))
-        self.assertEqual("".join(snapshot.coverage), characters)
+        self.assertEqual("".join(snapshot.coverage[:95]), characters)
+        self.assertEqual(len(snapshot.coverage), 117)
         for style in snapshot.styles:
             build = w.build_font("extended", style, revision=snapshot.revision)
             self.assertEqual(
                 w.validate_font(build.build_id).coverage, snapshot.coverage
             )
-            proof = w.render_specimen(build.build_id, characters)
+            import uharfbuzz as hb
+
+            data = (w.root / build.manifest).with_name("font.ttf").read_bytes()
+            buf = hb.Buffer()
+            buf.add_str("AV")
+            buf.guess_segment_properties()
+            hb.shape(hb.Font(hb.Face(data)), buf)
+            with TTFont(w.root / Path(build.manifest).with_name("font.ttf")) as binary:
+                self.assertEqual(
+                    buf.glyph_positions[0].x_advance, binary["hmtx"]["A"][0] - 62
+                )
+            proof = w.render_specimen(
+                build.build_id, characters + " café piñata déjà vu"
+            )
             html = (w.root / proof.location).read_text()
+            self.assertIn("rounded E", html)
             self.assertIn("&lt;=&gt;", html)
             self.assertNotIn("<=>", html)

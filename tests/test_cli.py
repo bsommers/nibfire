@@ -122,4 +122,4 @@ class CommandTests(unittest.TestCase):
 
     def test_extended_starter(self):
         created = self.request("init", "sample", "--extended", "--json")
-        self.assertEqual(created["coverage"], [chr(n) for n in range(32, 127)])
+        self.assertEqual(created["coverage"][:95], [chr(n) for n in range(32, 127)])

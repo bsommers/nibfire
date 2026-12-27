@@ -59,7 +59,10 @@ def _dispatch(workspace, request):
             "project": project,
             "styles": styles,
             "bridge": bridge,
-            "coverage": [chr(g["unicode"]) for g in glyphs["glyphs"]] + [" "],
+            "coverage": [
+                chr(g["unicode"]) for g in glyphs["glyphs"] if g["unicode"] is not None
+            ]
+            + [" "],
         }
     if action == "propose":
         return asdict(workspace.propose_change(project, revision, changes))

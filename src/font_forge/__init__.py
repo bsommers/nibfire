@@ -51,7 +51,10 @@ class Workspace:
             project,
             revision,
             list(styles),
-            sorted([" "] + [chr(g["unicode"]) for g in doc["glyphs"]]),
+            sorted(
+                [" "]
+                + [chr(g["unicode"]) for g in doc["glyphs"] if g["unicode"] is not None]
+            ),
         )
 
     def build_font(self, project, style, revision=None):
@@ -79,6 +82,9 @@ p{{font-family:Proof;white-space:pre-wrap}}small{{color:#70ead7}}</style>
 <small>FONT FORGE · {build_id}</small>"""
         for size in (14, 72):
             body += f'<hr><small>{size} px</small><p style="font-size:{size}px">{escape(text)}</p>'
+        if "E" in text and engine.has_alternate(data):
+            body += f"""<hr><small>72 px · ss01 · rounded E</small>
+<p style="font-size:72px;font-feature-settings:'ss01' 1">{escape(text)}</p>"""
         output = engine.output_dir(self.root)
         target = output / f"proof-{build_id}-{engine.digest(text.encode())}.html"
         with NamedTemporaryFile(dir=output, delete=False) as f:

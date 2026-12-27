@@ -1,4 +1,5 @@
 """Offline checks for the public documentation and proof fixture."""
+
 import ast
 import json
 import re
@@ -23,8 +24,10 @@ def main():
     for sample in fixture["samples"]:
         check(sample and set(sample) <= alphabet, f"fallback risk in {sample!r}")
     negative = fixture["negative"]
-    check(sorted(set(negative["text"]) - alphabet) == negative["missing"] == ["I", "V"],
-          "negative coverage mismatch")
+    check(
+        sorted(set(negative["text"]) - alphabet) == negative["missing"] == ["I", "V"],
+        "negative coverage mismatch",
+    )
     documents = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *ROOT.glob("docs/*.md")]
     parsers = {"json": json.loads, "toml": tomllib.loads, "python": ast.parse}
     proposals = []
@@ -35,7 +38,9 @@ def main():
                 continue
             linked = (path.parent / target.split("#")[0]).resolve()
             check(linked.is_relative_to(ROOT) and linked.is_file(), f"{path}: {target}")
-        for lang, body in re.findall(r"^```(\w+)\n(.*?)^```", text, re.M | re.S):
+        for lang, body in re.findall(
+            r"^```(\w+)\n(.*?)^```", text, re.MULTILINE | re.DOTALL
+        ):
             if lang in parsers:
                 result = parsers[lang](body)
                 if path.name == "MCP.md" and lang == "json" and "changes" in result:

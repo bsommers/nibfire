@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Documentation](INDEX.md) · [Interface contracts](CONTRACTS.md)
 
-**Design preview.** This guide describes the planned product. The repository currently contains specifications and development checks. There is no application to install yet. All commands, controls and expected results below are proposed user journeys.
+**Local developer preview.** Follow the [installation steps](../README.md#quick-start) through virtual environment activation. For this exercise use a fresh directory and omit the extended option. If you already created the extended project, keep it and use a different workspace for the pilot.
 
 Use eight original uppercase letters to decide whether one set of letter structures can support two styles. **Text** should stay clear at reading sizes. **Display** should have enough weight and carved detail for a title card. A proof is a sample rendered with the built font. Eight capitals can reveal spacing problems, but they cannot establish paragraph readability.
 
@@ -10,14 +10,14 @@ Use eight original uppercase letters to decide whether one set of letter structu
 
 ## Prepare the workspace
 
-Once the application ships, choose a writable folder for your projects. Run the examples from that folder throughout. Start with an unused project name and original drawings. Keep records of who created the source and which permissions cover it. The engine's Apache-2.0 license alone does not document a font's redistribution rights.
+Choose a writable folder for your projects. Run the examples from that folder throughout. Start with an unused project name and original drawings. Keep records of who created the source and which permissions cover it. The engine's Apache-2.0 license alone does not document a font's redistribution rights.
 
 ```sh
 font-forge init mythic-uncial
 font-forge inspect mythic-uncial
 ```
 
-Check the project name, style list and coverage. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
+Check the project name, style list and coverage. For all printable ASCII and 22 precomposed accents, use `font-forge init study --extended` in the same workspace. The negative test below applies to the pilot. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
 
 | Workspace path | What to do there |
 | --- | --- |
@@ -67,35 +67,33 @@ For a controlled experiment, change only Display's stem width, for example from 
 
 ## Work in a terminal
 
-Launch `font-forge tui` from the workspace. This is the keyboard-oriented route for reviewing multiple builds.
+Run `font-forge tui` after initializing a project. At the prompt type one command per line. Start with `open mythic-uncial` if the workspace contains multiple projects.
 
-1. Choose **mythic-uncial** in the project list. Check the workspace path before editing.
-2. Select **Display**, then **A**. Read the numeric measurements and any warnings in the details pane.
-3. Move focus to the style fields. Enter the trial stem width, check the old and new values in the change list, and save or cancel.
-4. Choose **Build**, then select the completed build by ID. Run **Validate** and **Specimen** on that selection. If a check fails, navigate from its diagnostic to the affected glyph or field.
-5. Open the proof in a graphics-capable viewer for the visual comparison. Keep the text report for coverage and metrics.
+```text
+display
+stem 112
+y
+proof NORTH STAR
+undo
+y
+text
+proof HERO STONE
+quit
+```
 
-The intended keyboard path uses Tab and Shift+Tab between regions, arrows within lists, Enter to activate a control and Escape to dismiss a dialog. Each status should have a text label, including failures when terminal color is disabled.
+Review the path, old value and new value before answering y. The proof command builds a fresh cut, checks it and prints a local HTML path. Open the file in a browser. If another session changes the project, use `reload` before repeating your review.
 
 ## Edit on the desktop
 
-Launch `font-forge gui`, open the project and select **H** in the shared glyph list. Try moving its crossbar.
+Run `font-forge gui` on a machine with Tk and a graphical display. Select the project, Text and H. Choose **bridge/y** in **Shared coordinate** and change 336 to 350 on the 700-unit cap height. Watch the canvas as you type. Check that both ends of the bar meet the stems.
 
-1. Select the horizontal bar on the canvas or in the named primitive list. Confirm the inspector identifies the shared H rather than a style parameter.
-2. On a 700-unit cap height, try raising the bar from 336 to 350 units. Use the numeric position field for a precise keyboard edit. The cap height is the distance from the baseline to the top of a flat capital.
-3. Compare the space above and below the bar in both styles. At high zoom, check that both ends still meet the stems. Return to reading size before judging balance.
-4. Review the diff. Only H should change in the shared source. Cancel unintended changes or save, then rebuild and validate both cuts.
-
-Use the labeled list and numeric fields for a complete edit without dragging. The planned inspector should expose coordinates, units and validation results to assistive technology. A text description of the change lets another person review it without interpreting an overlay.
+Choose **Save**, inspect the paths and confirm. To discard unsaved adjustments choose **Reload**. Choose **Build proof** and open the reported HTML path. Switch to Display and repeat the proof. Use **Undo** to restore the prior source. For drag handles, curve controls and terminal previews see [the glyph editor guide](DESKTOP.md). Save changes to one file at a time.
 
 ## Review in a browser
 
-Run `font-forge web` from the workspace and open the local session address printed by the launcher. Keep that address private. Use the local launcher to end the session when finished.
+Run `font-forge web` and open the one-time address in the terminal. Use **Build both cuts** and compare the same sample at 14 and 72 px. The **Build ID** and **Source revision** controls identify the comparison. See [the web guide](WEB.md) for reviewing changes and recovering a stale session.
 
-1. Confirm the workspace and open **mythic-uncial**. Select the saved Text and Display builds by ID.
-2. Set the same sample and size in both panes. Use browser zoom for navigation and check the proof's own size control before recording measurements.
-3. With keyboard navigation, move between the proof, coverage list and diagnostic details. Each missing character should be named in text. Compare build IDs before acting on a warning.
-4. If another client saved a change while the tab was open, keep a copy of your proposed values, reload the current source and review the difference before applying anything.
+![The browser comparing Text and Display at the same size](assets/web.png)
 
 ## Review an AI proposal
 
@@ -109,7 +107,7 @@ Check the source revision and diff locally. Reject a proposal that touches unrel
 
 | Symptom | Next step |
 | --- | --- |
-| Command unavailable | This is expected during specification work. Check the [project status](STATE.md) before attempting an install. |
+| Command unavailable | Activate the checkout’s virtual environment and check `font-forge --help`. |
 | Project missing or name already used | Check the workspace root and inspect the existing project before creating another. Preserve existing work. |
 | Style file rejected | Locate the reported field, check indentation and units, and restore the last valid value. |
 | Empty S, open R or filled O | Stop the review. Inspect the shared curve or counter geometry, then rebuild both cuts. |

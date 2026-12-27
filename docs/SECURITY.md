@@ -1,5 +1,7 @@
 # Security model and reporting
 
+**Current boundary.** Use trusted local projects only. The compiler subprocess has a minimal environment and a timeout. It inherits user permissions and network access. Geometry runs in the client process. There is no OS sandbox, memory quota or guarantee against a hostile process concurrently replacing output files. The table records hardening targets and test cases.
+
 SEC-001 Treat every project, font, sample, assistant response and tool diagnostic as untrusted. The local user selects a dedicated workspace. Keep credentials outside it. No project may provide scripts, plugins, shell arguments or network endpoints.
 
 | Boundary | Proposed enforcement | Failure test |

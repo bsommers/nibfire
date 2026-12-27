@@ -1,10 +1,10 @@
-# Source and artifact format · proposal v1
+# Source and artifact format · v1 developer preview
 
 Keep each project in `projects/<project>/`. A project ID matches `[a-z][a-z0-9-]{0,62}` in full. Reject reserved device names and duplicates after case folding. All text is UTF-8. Require schema version 1 on each source. Reject duplicate keys, unknown fields, nonfinite numbers and executable expressions. Preserve original files on incompatible versions.
 
 ## Shared drawing
 
-The following excerpt from `glyphs.json` illustrates H. Coordinates are design units, positive up from baseline zero. An ID belongs to a primitive within a glyph. A Unicode scalar may map to only one default glyph. Use null for unencoded alternates.
+The following excerpt from `glyphs.json` illustrates H. Coordinates are design units, positive up from baseline zero. An ID belongs to a primitive within a glyph. A Unicode scalar may map to only one default glyph. The optional E.ss01 uses null for its Unicode value.
 
 ```json
 {
@@ -21,7 +21,15 @@ The following excerpt from `glyphs.json` illustrates H. Coordinates are design u
 }
 ```
 
-Stem and bar coordinates describe centerlines. A diagonal takes two distinct endpoints. A ring takes a center and positive outer radii. Use explicit cubic contours for R and S with a start point and ordered triples of two controls and an endpoint per segment. Close paths explicitly and mark holes. Reject unknown types, open paths, empty ink except space, and self-intersections after expansion. Require a visible .notdef at glyph zero. Supply space with advance 280 and no contours. The example above omits those required production records.
+Stem and bar coordinates describe centerlines. A diagonal takes two distinct endpoints. A ring takes a center and positive outer radii. Use explicit cubic contours for R and S with a start point and ordered triples of two controls and an endpoint per segment. Close paths explicitly and mark holes. Reject unknown types, open paths, empty ink except space, and self-intersections after expansion. The engine adds a visible .notdef at glyph zero and space with advance 280 and no contours. The excerpt omits the seven other required pilot letters.
+
+## Extended repertoire
+
+The loader requires the eight pilot records and accepts further printable ASCII glyphs and áàâäéèêëíìîïóòôöúùûüñç. Use Adobe glyph names such as zero and eacute. Accent records have independent outlines. The samples use precomposed characters. Combining marks and other scripts are outside this preview.
+
+A stroke primitive has an id, type stroke, start coordinate and segments. Each segment contains one endpoint for a line or two control points and an endpoint for a cubic. A final endpoint equal to the start closes the stroke. The engine expands strokes using the cut's horizontal and vertical widths. A cubic primitive instead describes a closed filled shape with a boolean hole flag.
+
+The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. Nine starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
 
 ## Style recipe
 
@@ -44,6 +52,6 @@ Expand strokes with terminals, apply bounded bevels and deterministic texture ke
 
 ## Build record
 
-An immutable `output/<build_id>/manifest.json` lists schema, project, revision, style, input digests, tool versions, options, timestamp policy, warnings and artifacts with relative paths, byte sizes and SHA-256 digests. Hash directory contents via a sorted list of relative paths and file digests. Never include the manifest in its own digest list. Individual cuts are independent. A comparison requires two successful builds of the same revision and records both IDs. A failed second cut cannot replace an accepted pair.
+An immutable `output/<build_id>/manifest.json` lists schema, project, revision, style, code points, tool versions, options, timestamp policy, warnings and artifacts with relative paths, byte sizes and SHA-256 digests. Hash directory contents via a sorted list of relative paths and file digests. Never include the manifest in its own digest list. Individual cuts are independent. A comparison requires two successful builds of the same revision and records both IDs. A failed second cut cannot replace an accepted pair.
 
-Keep `rights.json` with creator, source, permission evidence, license identifier and notices for each asset. Missing rights block distribution. Optional feature source `features.fea` enters the revision only once feature support ships. Reject unsupported files that claim to affect compilation.
+See [packaging](PACKAGING.md) for the six required fields in `rights.json`. Rights bind to a revision and are included in the archive separately. Missing rights block distribution. Optional feature source `features.fea` enters the revision only once feature support ships. Reject unsupported files that claim to affect compilation.

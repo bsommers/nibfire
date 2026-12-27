@@ -1,6 +1,16 @@
 # Python API guide
 
-**Proposed usage only.** No Python package has been published by this project. The module name below is provisional. Use a dedicated workspace root containing projects and output. Do not install a similarly named package to run this example.
+Install from [this checkout](../README.md#quick-start). Run scripts using the activated Python environment. Replace `/work/fonts` with a trusted directory containing your project or change it to `.` when running from the workspace root.
+
+```python
+from pathlib import Path
+from font_forge import Workspace
+
+with Workspace(Path.cwd()) as forge:
+    print(forge.init("study", extended=True))
+```
+
+Initialization creates a new project and refuses to overwrite an existing one. The following recipes assume the project mythic-uncial from the CLI walkthrough.
 
 ## Compare two cuts in a batch job
 
@@ -26,7 +36,7 @@ with Workspace(Path("/work/fonts")) as forge:
     print(snapshot.revision, proofs)
 ```
 
-The final print runs only for a complete comparison. Archive both manifests with the reviewed revision. If another editor saves mid-run and the snapshot is unavailable, inspect again and repeat both builds. A previous proof remains historical evidence.
+The final print runs only for a complete comparison. Archive both manifests with the reviewed revision. If another editor saves mid-run and the snapshot is unavailable, inspect again and repeat both builds. A previous proof remains historical evidence. Validation raises ForgeError for invalid builds. Successful results carry passed=True.
 
 ## Request a change without writing
 
@@ -44,7 +54,7 @@ with Workspace(Path("/work/fonts")) as forge:
     print(proposal.diff, proposal.affected_styles)
 ```
 
-Starting from the [recipe](FORMAT.md), expect 118 → 120 and only Display affected. Recompute the proposal if the revision changes. Open the local editor for approval. A batch script has no implicit approval.
+Starting from the [recipe](FORMAT.md), expect 118 → 120 and only Display affected. Recompute the proposal if the revision changes. Open the local editor for approval. The Python API has write access. Call `apply_change` only after checking the exact changes with a local reviewer. The [editing guide](EDITING.md) includes a confirmation example.
 
 ## Integration checklist
 

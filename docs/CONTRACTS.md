@@ -1,24 +1,26 @@
-# Interface contracts · draft v1
+# Interface contracts · v1 developer preview
 
-CON-001 All adapters call one application service. Names below are proposed. The API is an embedded Python library. The browser gateway is private to the local UI. A public network API would need a separate authentication and compatibility proposal.
+CON-001 All adapters call one application service. Only local callers may create and edit projects. The API is an embedded Python library. The browser gateway is private to the local UI. A public network API would need a separate authentication and compatibility proposal.
 
 | Operation | Arguments | Success | Authority |
 | --- | --- | --- | --- |
-| init | project | source directory and revision | local user, create only |
+| init | project, optional extended | project, revision, styles and coverage | local user, create only |
 | inspect_project | project | revision, styles, coverage and diagnostics | read |
 | build_font | project, style, optional revision | build_id, revision and manifest | bounded worker, output only |
 | validate_font | build_id | passed, diagnostics and coverage | read build, write report |
 | render_specimen | build_id, text | proof ID and relative location | read build, write proof |
 | propose_change | project, revision, changes | normalized diff and affected styles | preview only |
-| apply_change | project, revision, reviewed diff | new revision and undo reference | local human confirmation |
+| apply_change | project, revision, reviewed diff | new revision and undo reference | local write access |
+| undo | project, revision | restored revision and reverse reference | local write access |
+| package (CLI) | project, revision, rights | review archive path, builds and SHA-256 | local files only |
 
-The [CLI](USER-GUIDE.md) maps inspect, build, validate and specimen to the corresponding service calls. A project or style mismatch with a build fails before processing. Specimen defaults to HERO STONE at 14 and 72 px. The [MCP subset](MCP.md) exposes only the five middle operations. TUI supports numeric edits and report navigation. Desktop adds drawing. Web provides local comparisons and reviewed edits. None of these interfaces publish.
+The [CLI](USER-GUIDE.md) maps inspect, build, validate and specimen to the corresponding service calls. A project or style mismatch with a build fails before processing. Specimen defaults to HERO STONE at 14 and 72 px. The [MCP subset](MCP.md) exposes inspect, build, validate, render and propose. TUI supports numeric edits and report navigation. Desktop adds drawing. Web provides local comparisons and reviewed edits. None of these interfaces publish.
 
 Use lowercase text or display as style IDs. Revision and build IDs are opaque strings scoped to the workspace. Treat them as lookup keys, never paths. Resolve a missing build revision argument by snapshotting the current source and returning its revision. To compare cuts, pin or compare revisions. Patch paths address allowlisted fields of the logical project, for example `/display/stroke/stem_width`. Each change replaces one existing value. Validate the complete proposal atomically. Reject duplicate targets and stale revisions. Applying requires a new revision check and the exact reviewed diff.
 
 ## Results and recovery
 
-CLI `--json` writes one UTF-8 envelope to stdout and diagnostics to stderr. The Python binding returns the data object or raises ForgeError with code, message and details. MCP uses structured results and signals tool errors separately from protocol errors. A completed validation with failed findings returns the report with passed false and a failing CLI exit.
+CLI `--json` writes one UTF-8 envelope to stdout and diagnostics to stderr. The Python binding returns the data object or raises ForgeError with code, message and details. MCP uses structured results and signals tool errors separately from protocol errors. Failed validation raises VALIDATION_FAILED and exits with status 4. The sample IDs below abbreviate 64-character hexadecimal values.
 
 ```json
 {"version":1,"ok":true,"data":{"project":"mythic-uncial","style":"text","revision":"rev1","build_id":"b1","manifest":"output/b1/manifest.json"}}

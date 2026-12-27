@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import re
 import secrets
 from dataclasses import dataclass
 
@@ -40,21 +41,48 @@ def _current(fd, revision):
     return glyphs, styles
 
 
+def _coordinate(part, field, indices):
+    _check(part.get("type") in ("cubic", "stroke"), "Expected a curve or stroke")
+    _check(
+        (field == "start" and len(indices) == 1)
+        or (field == "segments" and len(indices) == 3),
+        "Expected a start or segment coordinate",
+    )
+    row = part.get(field)
+    for index in indices[:-1]:
+        _check(
+            isinstance(row, list)
+            and re.fullmatch(r"0|[1-9][0-9]{0,2}", index)
+            and int(index) < len(row),
+            "Invalid segment or point index",
+        )
+        row = row[int(index)]
+    _check(
+        isinstance(row, list) and len(row) == 2 and indices[-1] in ("0", "1"),
+        "Expected coordinate 0 or 1",
+    )
+    return "glyphs", row, int(indices[-1])
+
+
 def _target(path, glyphs, styles):
     _check(
         isinstance(path, str) and path.startswith("/") and len(path) <= 160,
         "Invalid edit path",
     )
     parts = path[1:].split("/")
+    if len(parts) == 2 and parts[0] == "kerning":
+        return "glyphs", glyphs.get("kerning"), parts[1]
     if len(parts) == 3 and parts[0] in styles:
         cut, group, field = parts
         return cut, styles[cut].get(group), field
-    if len(parts) == 4 and parts[0] == "glyphs":
-        _, name, primitive, field = parts
+    if len(parts) >= 4 and parts[0] == "glyphs":
+        _, name, primitive, field, *indices = parts
         for glyph in glyphs["glyphs"]:
             if glyph["id"] == name:
                 for part in glyph["primitives"]:
                     if part["id"] == primitive:
+                        if indices:
+                            return _coordinate(part, field, indices)
                         return "glyphs", part, field
     raise ForgeError("INVALID_ARGUMENT", "Unknown edit path")
 
@@ -86,7 +114,8 @@ def _prepare(fd, project, revision, changes):
         _check(path not in paths, "Duplicate path")
         paths.add(path)
         _check(
-            isinstance(row, dict) and type(row.get(field)) in (int, float),
+            (isinstance(row, list) or (isinstance(row, dict) and field in row))
+            and type(row[field]) in (int, float),
             "Expected an existing numeric field",
         )
         _check(

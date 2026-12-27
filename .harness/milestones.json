@@ -80,7 +80,11 @@
       "documentation",
       "product"
     ],
-    "files": [],
+    "files": [
+      "src/font_forge/engine.py",
+      "src/font_forge/source.py",
+      "src/font_forge/drawing.py"
+    ],
     "decisions": [],
     "blockers": [],
     "limitations": [
@@ -105,7 +109,9 @@
       "documentation",
       "product"
     ],
-    "files": [],
+    "files": [
+      "src/font_forge/engine.py"
+    ],
     "decisions": [],
     "blockers": [],
     "limitations": [
@@ -130,7 +136,9 @@
       "documentation",
       "product"
     ],
-    "files": [],
+    "files": [
+      "src/font_forge/edits.py"
+    ],
     "decisions": [],
     "blockers": [],
     "limitations": [
@@ -155,7 +163,9 @@
       "documentation",
       "product"
     ],
-    "files": [],
+    "files": [
+      "src/font_forge/server.py"
+    ],
     "decisions": [],
     "blockers": [],
     "limitations": [
@@ -180,11 +190,43 @@
       "documentation",
       "product"
     ],
-    "files": [],
+    "files": [
+      "src/font_forge/clients.py",
+      "src/font_forge/web.py"
+    ],
     "decisions": [],
     "blockers": [],
     "limitations": [
       "Local trusted workspaces"
+    ],
+    "remaining": []
+  },
+  "M08": {
+    "objective": "Prepare review archives",
+    "scope": "Local packaging",
+    "dependencies": [
+      "M06",
+      "M07"
+    ],
+    "deliverables": [
+      "TTF and WOFF2 review archive"
+    ],
+    "acceptance": [
+      "AC-008"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product"
+    ],
+    "files": [
+      "src/font_forge/package.py",
+      "src/font_forge/repertoire.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "No public release or clearance"
     ],
     "remaining": []
   }

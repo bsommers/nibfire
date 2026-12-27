@@ -77,6 +77,11 @@ def make_ufo(document, style):
             draw(glyph, record, style)
         except (ValueError, ArithmeticError, TypeError, KeyError) as exc:
             raise ForgeError("INVALID_SOURCE", f"{glyph.name}: {exc}") from exc
+    names = {chr(g.unicode): g.name for g in font if g.unicode is not None}
+    for pair, value in sorted(document.get("kerning", {}).items()):
+        font.kerning[names[pair[0]], names[pair[1]]] = value
+    if "E.ss01" in font:
+        font.features.text = "feature ss01 { sub E by E.ss01; } ss01;"
     font.glyphOrder = [g.name for g in font]
     return font
 
@@ -109,6 +114,19 @@ def check_binary(data, family, codepoints):
             if name in ("O", "R", "A"):
                 require(shape.numberOfContours >= 2, f"Missing counter in {name}")
         return sorted(map(chr, cmap))
+
+
+def has_alternate(data):
+    font = hb.Font(hb.Face(data))
+
+    def glyph(enabled):
+        buffer = hb.Buffer()
+        buffer.add_str("E")
+        buffer.guess_segment_properties()
+        hb.shape(font, buffer, {"ss01": enabled})
+        return buffer.glyph_infos[0].codepoint
+
+    return glyph(False) != glyph(True)
 
 
 def shape_text(data, text, coverage):
@@ -216,7 +234,10 @@ def compile_cut(root, project, style, revision, document, recipe):
             raise ForgeError(
                 "COMPILER_FAILED", "fontmake failed", exit=exc.returncode
             ) from exc
-        codepoints = sorted([32] + [r["unicode"] for r in document["glyphs"]])
+        codepoints = sorted(
+            [32]
+            + [r["unicode"] for r in document["glyphs"] if r["unicode"] is not None]
+        )
         check_binary((stage / "font.ttf").read_bytes(), recipe["family"], codepoints)
         tools = {
             p: version(p)

@@ -4,11 +4,12 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 
+import pathops
 import ufoLib2
 from fontTools.pens.basePen import BasePen
 
 from . import Workspace
-from .drawing import draw
+from .drawing import _expand, _noise, draw
 from .errors import ForgeError
 from .source import load
 
@@ -29,6 +30,92 @@ def _projects(root):
     raise ForgeError("NOT_FOUND", "Create a project first with font-forge init")
 
 
+def _coordinates(record):
+    """Map visible paths to their writable locations inside a drawing record."""
+    fields = {}
+    for part in record["primitives"]:
+        name = part["id"]
+        for key, value in part.items():
+            if type(value) in (int, float):
+                fields[f"{name}/{key}"] = part, key
+        if "start" in part:
+            for axis in (0, 1):
+                fields[f"{name}/start/{axis}"] = part["start"], axis
+            for i, segment in enumerate(part["segments"]):
+                for j, point in enumerate(segment):
+                    for axis in (0, 1):
+                        fields[f"{name}/segments/{i}/{j}/{axis}"] = point, axis
+    return fields
+
+
+def _number(text):
+    try:
+        return int(text)
+    except ValueError:
+        return float(text)
+
+
+def _changes(record, key, value):
+    fields = _coordinates(record)
+    if key not in fields:
+        raise ValueError("Unknown coordinate. Use glyph ID to list available fields.")
+    row, index = fields[key]
+    if row[index] == value:
+        return []
+    paths = [key]
+    if isinstance(row, list):
+        name = key.split("/")[0]
+        part = next(p for p in record["primitives"] if p["id"] == name)
+        last = part["segments"][-1]
+        if part["start"] == last[-1]:
+            pair = [
+                f"{name}/start/{index}",
+                f"{name}/segments/{len(part['segments']) - 1}/{len(last) - 1}/{index}",
+            ]
+            if key in pair:
+                paths = pair
+    return [
+        {"path": f"/glyphs/{record['id']}/{path}", "value": value} for path in paths
+    ]
+
+
+def _render(session, style, letter, edits):
+    record = deepcopy(session.records[letter])
+    recipe = deepcopy(session.styles[style])
+    fields = _coordinates(record)
+    for edit in edits:
+        if edit["path"] == f"/{style}/stroke/stem_width":
+            recipe["stroke"]["stem_width"] = edit["value"]
+        else:
+            key = edit["path"].removeprefix(f"/glyphs/{letter}/")
+            row, index = fields[key]
+            row[index] = edit["value"]
+    if not 1 <= recipe["stroke"]["stem_width"] <= 2000:
+        raise ValueError("Stem width must be between 1 and 2000")
+    glyph = ufoLib2.Font().newGlyph(letter)
+    draw(glyph, record, recipe)
+    return glyph, record, recipe
+
+
+def _terminal_preview(session, style, letter, edits):
+    glyph, _, _ = _render(session, style, letter, edits)
+    ink = pathops.Path()
+    glyph.draw(ink.getPen())
+    print(f"{letter} · {style} · advance {glyph.width} · {len(ink)} contours")
+    left, bottom, right, top = ink.bounds
+    step = max((right - left) / 44, (top - bottom) / 36, 1)
+    for row in range(18):
+        y = top - (row * 2 + 1) * step
+        if y < bottom - step:
+            break
+        print(
+            "".join(
+                "#" if ink.contains((left + (col + 0.5) * step, y)) else " "
+                for col in range(44)
+            ).rstrip()
+        )
+
+
 class _Session:
     def __init__(self, root, workspace):
         self.root = root
@@ -37,6 +124,7 @@ class _Session:
         self.open(self.projects[0])
 
     def open(self, name):
+        self.workspace.inspect_project(name)
         revision, source, styles = load(self.root, name)
         self.project, self.revision, self.styles = name, revision, styles
         self.records = {record["id"]: record for record in source["glyphs"]}
@@ -79,10 +167,12 @@ def tui(root: Path):
     with Workspace(root) as workspace:
         session = _Session(root, workspace)
         style = "text"
+        letter = next(iter(session.records))
         print("Projects:", ", ".join(session.projects))
         print(
             "open PROJECT | text | display | stem WIDTH | bridge Y | proof [WORDS] | undo | reload | quit"
         )
+        print("glyph ID | preview [FIELD VALUE] | set FIELD VALUE")
         while True:
             try:
                 print(
@@ -100,6 +190,33 @@ def tui(root: Path):
                     style = cmd
                 elif cmd in ("open", "reload"):
                     session.open(arg if cmd == "open" else session.project)
+                    letter = next(iter(session.records))
+                elif cmd == "glyph":
+                    if arg not in session.records:
+                        raise ValueError("Unknown glyph ID")
+                    letter = arg
+                    for key, (row, index) in _coordinates(
+                        session.records[letter]
+                    ).items():
+                        print(f"{key} = {row[index]}")
+                    _terminal_preview(session, style, letter, [])
+                elif cmd in ("preview", "set"):
+                    if not arg and cmd == "preview":
+                        _terminal_preview(session, style, letter, [])
+                        continue
+                    key, value = arg.split()
+                    edits = _changes(session.records[letter], key, _number(value))
+                    _terminal_preview(session, style, letter, edits)
+                    if cmd == "set" and edits:
+                        proposal = workspace.propose_change(
+                            session.project, session.revision, edits
+                        )
+                        for change in proposal.diff:
+                            print(
+                                f"{change['path']} {change['old']} → {change['value']}"
+                            )
+                        if input("Save for both styles? [y/N] ").lower() == "y":
+                            session.save(edits)
                 elif cmd == "proof":
                     print(session.proof(style, arg or "HERO STONE"))
                 elif cmd in ("stem", "bridge"):
@@ -159,25 +276,59 @@ class _CanvasPen(BasePen):
         )
 
 
+def _handle(record, recipe, key):
+    """Return a design-space handle in the glyph's final, translated frame."""
+    part_id, field = key.split("/", 1)
+    part = next(p for p in record["primitives"] if p["id"] == part_id)
+    row, index = _coordinates(record)[key]
+    if isinstance(row, list):
+        x, y = row
+        axis = index
+    elif part["type"] == "ring":
+        x = part["cx"] + (part["rx"] if field == "rx" else 0)
+        y = part["cy"] + (part["ry"] if field == "ry" else 0)
+        axis = int(field.endswith("y"))
+    else:
+        endpoint = field[1:]
+        x = part.get("x" + endpoint, part.get("x"))
+        y = part.get("y" + endpoint, part.get("y"))
+        if x is None:
+            x = (part["x0"] + part["x1"]) / 2
+        if y is None:
+            y = (part["y0"] + part["y1"]) / 2
+        axis = int(field.startswith("y"))
+    left = min(
+        _expand(p, recipe, record["id"]).bounds[0]
+        for p in record["primitives"]
+        if not p.get("hole")
+    )
+    carve = recipe["carve"]
+    shift = carve["baseline_jitter"] * _noise(carve["seed"], record["id"])
+    return x + recipe["spacing"]["left_sb"] - left, y + shift, axis
+
+
 def _desktop(window, session):
     import tkinter as tk
     from tkinter import messagebox, ttk
 
     window.title("Font Forge · Control letters")
-    window.minsize(680, 530)
+    window.minsize(760, 560)
     panel = ttk.Frame(window, padding=18)
     panel.pack(expand=True, fill="both")
     project = tk.StringVar(value=session.project)
     style = tk.StringVar(value="text")
     letter = tk.StringVar(value=next(iter(session.records)))
-    stem, bridge, status = tk.StringVar(), tk.StringVar(), tk.StringVar()
+    stem, coord, status = tk.StringVar(), tk.StringVar(), tk.StringVar()
+    field = tk.StringVar()
+    drag = {}
+    busy = refreshing = False
     row = ttk.Frame(panel)
     row.pack(fill="x")
     selectors = []
     for title, variable, choices, width in (
         ("Project", project, session.projects, 20),
         ("Style", style, list(session.styles), 9),
-        ("Letter", letter, list(session.records), 6),
+        ("Glyph", letter, list(session.records), 14),
     ):
         ttk.Label(row, text=title).pack(side="left", padx=6)
         selector = ttk.Combobox(
@@ -189,58 +340,100 @@ def _desktop(window, session):
     canvas.pack(fill="both", expand=True, pady=12)
     fields = ttk.Frame(panel)
     fields.pack(fill="x")
-    for title, variable in (("Style stem width", stem), ("Shared H crossbar", bridge)):
-        ttk.Label(fields, text=title).pack(side="left", padx=6)
-        entry = ttk.Entry(fields, textvariable=variable, width=9)
-        entry.pack(side="left", padx=(0, 18))
+    ttk.Label(fields, text="Style stem").pack(side="left", padx=6)
+    stem_box = ttk.Entry(fields, textvariable=stem, width=7)
+    stem_box.pack(side="left", padx=(0, 14))
+    ttk.Label(fields, text="Shared coordinate").pack(side="left", padx=6)
+    picker = ttk.Combobox(fields, textvariable=field, width=32, state="readonly")
+    picker.pack(side="left", padx=(0, 8))
+    value_box = ttk.Entry(fields, textvariable=coord, width=8)
+    value_box.pack(side="left")
+    selectors.append(picker)
     actions = ttk.Frame(panel)
     actions.pack(fill="x", pady=12)
     ttk.Label(panel, textvariable=status, wraplength=630).pack(anchor="w")
 
     def changes():
-        output = []
-        for key, var in (("stem", stem), ("bridge", bridge)):
-            if key == "bridge" and not session.bridge():
-                continue
-            path, old = session.field(style.get(), key)
-            value = int(var.get())
-            if old != value:
-                output.append({"path": path, "value": value})
-        return output
+        edits = _changes(
+            session.records[letter.get()], field.get(), _number(coord.get())
+        )
+        path, old = session.field(style.get(), "stem")
+        value = int(stem.get())
+        if value != old:
+            if edits:
+                raise ValueError("Save the style and shared drawing separately")
+            edits.append({"path": path, "value": value})
+        return edits
 
     def preview(event=None):
+        nonlocal handle
+        if refreshing or busy:
+            return
+        handle = None
         canvas.delete("all")
+        dirty = True
         try:
-            record = deepcopy(session.records[letter.get()])
-            recipe = deepcopy(session.styles[style.get()])
-            for change in changes():
-                if change["path"].endswith("stem_width"):
-                    recipe["stroke"]["stem_width"] = change["value"]
-                elif letter.get() == "H":
-                    next(p for p in record["primitives"] if p["id"] == "bridge")[
-                        "y"
-                    ] = change["value"]
-            if not 1 <= recipe["stroke"]["stem_width"] <= 2000:
-                raise ValueError("Stem width must be between 1 and 2000")
-            glyph = ufoLib2.Font().newGlyph(record["id"])
-            draw(glyph, record, recipe)
+            edits = changes()
+            dirty = bool(edits)
+            glyph, record, recipe = _render(session, style.get(), letter.get(), edits)
+            hx, hy, axis = _handle(record, recipe, field.get())
             w, h = canvas.winfo_width(), canvas.winfo_height()
-            scale = min(h / 960, w / (glyph.width + 140))
-            baseline = h * 0.875
+            top = max(800, hy + 60)
+            bottom = min(-220, hy - 60)
+            half = max(glyph.width / 2, abs(hx - glyph.width / 2)) + 70
+            scale = min(h / (top - bottom), w / (half * 2))
+            baseline = top * scale
+            offset = (w - glyph.width * scale) / 2
             for y, label in ((0, "Baseline"), (recipe["metrics"]["cap_height"], "Cap")):
                 cy = baseline - y * scale
                 canvas.create_line(0, cy, w, cy, fill="#d7c6ad")
                 canvas.create_text(12, cy - 12, text=label, anchor="w", fill="#75634b")
-            glyph.draw(
-                _CanvasPen(canvas, scale, (w - glyph.width * scale) / 2, baseline)
+            glyph.draw(_CanvasPen(canvas, scale, offset, baseline))
+            x, y = offset + hx * scale, baseline - hy * scale
+            canvas.create_oval(
+                x - 6,
+                y - 6,
+                x + 6,
+                y + 6,
+                fill="#c44913",
+                outline="white",
+                width=2,
+                tags="handle",
             )
+            handle = (axis, scale)
+            direction = "vertically" if axis else "horizontally"
             status.set(
-                f"{record['id']} · advance {glyph.width} · source {session.revision[:12]}"
+                f"{record['id']} · advance {glyph.width} · drag {direction} · "
+                f"{'unsaved' if dirty else session.revision[:12]}"
             )
         except (ValueError, ForgeError) as exc:
             status.set(str(exc))
+        for selector in selectors:
+            selector.state(["disabled" if dirty else "!disabled"])
+
+    handle = None
+
+    def begin(event):
+        if handle is not None and "handle" in canvas.gettags("current"):
+            drag.update(
+                x=event.x,
+                y=event.y,
+                value=_number(coord.get()),
+                axis=handle[0],
+                scale=handle[1],
+            )
+
+    def move(event):
+        if drag and not busy:
+            delta = drag["y"] - event.y if drag["axis"] else event.x - drag["x"]
+            coord.set(str(drag["value"] + round(delta / drag["scale"])))
+
+    canvas.bind("<ButtonPress-1>", begin)
+    canvas.bind("<B1-Motion>", move)
+    canvas.bind("<ButtonRelease-1>", lambda _event: drag.clear())
 
     def refresh(event=None):
+        nonlocal refreshing
         if project.get() != session.project:
             try:
                 session.open(project.get())
@@ -248,21 +441,34 @@ def _desktop(window, session):
                 project.set(session.project)
                 status.set(str(exc))
                 return
-            selectors[2].configure(values=list(session.records))
+        refreshing = True
+        selectors[2].configure(values=list(session.records))
+        if letter.get() not in session.records:
             letter.set(next(iter(session.records)))
+        options = _coordinates(session.records[letter.get()])
+        picker.configure(values=list(options))
+        if field.get() not in options:
+            field.set("bridge/y" if "bridge/y" in options else next(iter(options)))
+        row, index = options[field.get()]
+        coord.set(str(row[index]))
         stem.set(str(session.field(style.get(), "stem")[1]))
-        bridge.set(str((session.bridge() or {}).get("y", "")))
+        refreshing = False
         preview()
 
     def perform(action):
+        nonlocal busy
         try:
             if action == "Save":
                 edits = changes()
                 if not edits:
                     status.set("No changes")
                     return
+                proposal = session.workspace.propose_change(
+                    session.project, session.revision, edits
+                )
                 details = "\n".join(
-                    f"{item['path']} → {item['value']}" for item in edits
+                    f"{item['path']} {item['old']} → {item['value']}"
+                    for item in proposal.diff
                 )
                 if not messagebox.askyesno(
                     "Save these changes?", details, parent=window
@@ -281,16 +487,19 @@ def _desktop(window, session):
                 if changes():
                     status.set("Save or reload before proofing")
                     return
+                busy = True
                 status.set("Building HERO STONE…")
-                for control in [*selectors, *buttons]:
+                for control in [*selectors, *buttons, stem_box, value_box]:
                     control.state(["disabled"])
                 task = pool.submit(session.proof, style.get(), "HERO STONE")
 
                 def finish():
+                    nonlocal busy
                     if not task.done():
                         window.after(100, finish)
                         return
-                    for control in [*selectors, *buttons]:
+                    busy = False
+                    for control in [*selectors, *buttons, stem_box, value_box]:
                         control.state(["!disabled"])
                     try:
                         status.set(task.result())
@@ -308,11 +517,10 @@ def _desktop(window, session):
         button = ttk.Button(actions, text=label, command=lambda a=label: perform(a))
         button.pack(side="left", padx=5)
         buttons.append(button)
-    for selector in selectors[:2]:
+    for selector in selectors:
         selector.bind("<<ComboboxSelected>>", refresh)
-    selectors[2].bind("<<ComboboxSelected>>", preview)
     canvas.bind("<Configure>", preview)
-    for var in (stem, bridge):
+    for var in (stem, coord):
         var.trace_add("write", lambda *_: preview())
     refresh()
     with ThreadPoolExecutor(max_workers=1) as pool:

@@ -14,6 +14,7 @@ from fontTools.agl import UV2AGL
 
 from .drawing import starter
 from .errors import ForgeError
+from .repertoire import ACCENTS, expand
 
 _MAX_BYTES = 1 << 20
 _RESERVED = re.compile(r"con|prn|aux|nul|(?:com|lpt)[1-9]")
@@ -143,7 +144,8 @@ def _validate_style(data):
 
 def _validate_glyphs(data):
     _require(
-        isinstance(data, dict) and data.keys() == {"schema", "upm", "glyphs"},
+        isinstance(data, dict)
+        and data.keys() - {"kerning"} == {"schema", "upm", "glyphs"},
         "Invalid drawing fields",
     )
     _require(
@@ -151,11 +153,12 @@ def _validate_glyphs(data):
     )
     _require(type(data["upm"]) is int and data["upm"] == 1000, "Expected 1000 UPM")
     records = data["glyphs"]
-    remaining = {UV2AGL[c]: c for c in range(33, 127)}
+    remaining = {UV2AGL[c]: c for c in [*range(33, 127), *map(ord, ACCENTS)]}
+    remaining["E.ss01"] = None
     required = set("HOENARTS")
     _require(
         isinstance(records, list) and len(required) <= len(records) <= len(remaining),
-        "Expected pilot glyphs and optional printable ASCII",
+        "Expected pilot glyphs and optional extended repertoire",
     )
     for record in records:
         _require(
@@ -169,7 +172,7 @@ def _validate_glyphs(data):
             "Invalid or duplicate pilot glyph ID",
         )
         _require(
-            type(code) is int and code == remaining[name],
+            (code is None or type(code) is int) and code == remaining[name],
             f"Expected Unicode scalar for {name}",
         )
         del remaining[name]
@@ -188,6 +191,19 @@ def _validate_glyphs(data):
             )
             ids.add(key)
     _require(required.isdisjoint(remaining), "Missing pilot glyph")
+    covered = {chr(r["unicode"]) for r in records if r["unicode"] is not None}
+    pairs = data.get("kerning", {})
+    _require(
+        isinstance(pairs, dict) and len(pairs) <= 1024, "Expected a kerning mapping"
+    )
+    for pair, adjustment in pairs.items():
+        _require(
+            len(pair) == 2
+            and set(pair) <= covered
+            and type(adjustment) is int
+            and -150 <= adjustment <= 150,
+            "Invalid kerning pair or adjustment",
+        )
 
 
 @contextmanager
@@ -308,9 +324,18 @@ def create(root: Path, project: str, *, extended=False):
     """Create an original starter project. Never reuse an existing directory."""
     document = starter()
     if extended:
-        from .repertoire import expand
-
         document["glyphs"].extend(expand())
+        document["kerning"] = {
+            "AV": -62,
+            "VA": -55,
+            "AW": -42,
+            "WA": -38,
+            "Ta": -44,
+            "Te": -42,
+            "To": -48,
+            "Yo": -45,
+            "LT": -32,
+        }
     with _project(root, project, new=True) as fd:
         files = {"glyphs.json": json.dumps(document, indent=2) + "\n"}
         for key in _STYLES:

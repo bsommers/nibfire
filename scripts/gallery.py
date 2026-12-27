@@ -111,7 +111,7 @@ def main():
                 font, "HERO STONE    HEART    EARTH    SHORES", 52, base + 49, 33, MINT
             )
         save(DOCS / "specimen.svg", page(1200, 520, proof))
-        sheet = label(48, 54, 20, "03   /   PRINTABLE ASCII     +     TEXT CUT")
+        sheet = label(48, 54, 20, "03   /   EXTENDED REPERTOIRE     +     TEXT CUT")
         for i, line in enumerate(
             [
                 "ABCDEFGHIJKLM",
@@ -122,7 +122,8 @@ def main():
             ]
         ):
             sheet += word(text, line, 45, 156 + 116 * i, 93, WHITE if i < 4 else MINT)
-        save(DOCS / "alphabet.svg", page(1200, 690, sheet))
+        sheet += word(text, "café    piñata    déjà vu    naïve", 45, 733, 70)
+        save(DOCS / "alphabet.svg", page(1200, 800, sheet))
         text.close()
         display.close()
 

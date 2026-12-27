@@ -27,6 +27,8 @@ font-forge web
 
 Open the private address printed in the terminal and choose **Build both cuts**. Try `North Star 42`. Change the Display stem width to 112, review the diff and rebuild. Stop the local server with Ctrl+C.
 
+For a reproducible pair of self-contained HTML specimens, run `python scripts/demo.py` from the activated checkout. An uppercase E in an extended proof also shows the rounded alternate from OpenType stylistic set `ss01`.
+
 Prefer a terminal? Run these in the same directory with the virtual environment active.
 
 ```sh
@@ -42,8 +44,8 @@ At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in 
 
 | Interface | Try it |
 | --- | --- |
-| [Desktop](docs/USER-GUIDE.md#edit-on-the-desktop) | `font-forge gui` previews glyph outlines while you edit numeric fields. |
-| [Web](docs/USER-GUIDE.md#review-in-a-browser) | `font-forge web` compares two fonts at the same size. |
+| [Desktop](docs/DESKTOP.md) | `font-forge gui` lets you drag a control point or set its coordinates. |
+| [Web](docs/WEB.md) | `font-forge web` compares two fonts at the same size. |
 | [Terminal](docs/USER-GUIDE.md#work-in-a-terminal) | `font-forge tui` offers a keyboard-only command loop. |
 | [CLI](docs/EDITING.md) | Preview, apply and undo a revision-checked edit. |
 | [Python](docs/API.md) | Script a batch build with `font_forge.Workspace`. |
@@ -55,7 +57,7 @@ At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in 
 
 ![Uppercase, lowercase, numerals and selected punctuation drawn with the extended Text font](docs/assets/alphabet.png)
 
-`--extended` draws all 95 printable ASCII characters including space. Omit it for the eight-letter design exercise in the guide. Both modes include a visible missing-glyph symbol. Proofing rejects unsupported text before browser fallback can conceal a gap.
+`--extended` draws all 95 printable ASCII characters including space, plus 22 accented lowercase letters. Try `café`, `piñata` and `déjà vu`. Omit it for the eight-letter design exercise in the guide. Both modes include a visible missing-glyph symbol. Proofing rejects unsupported text before browser fallback can conceal a gap.
 
 | ![Source](docs/assets/icons/icon-source.svg) | ![Build](docs/assets/icons/icon-build.svg) | ![Proof](docs/assets/icons/icon-proof.svg) |
 | --- | --- | --- |
@@ -65,6 +67,6 @@ Regenerate the gallery with `uv run python scripts/gallery.py` and Inkscape. The
 
 ## Status and scope
 
-Early developer preview. The starter is an original drawing exercise. It still needs optical spacing, kerning and language coverage review. Numeric editing covers a subset of the source format. There is no arbitrary font importer or hosted service. Work only with trusted projects. See [security limits](docs/SECURITY.md), [current status](docs/STATE.md) and [contributing](CONTRIBUTING.md).
+Early developer preview. The starter is an original drawing exercise. It still needs optical spacing, more kerning pairs and language coverage review. Numeric editing covers a subset of the source format. There is no arbitrary font importer or hosted service. Work only with trusted projects. See [security limits](docs/SECURITY.md), [current status](docs/STATE.md) and [contributing](CONTRIBUTING.md).
 
 This project is independent of the [FontForge editor](https://fontforge.org/). Original project work uses [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for upstream tooling. Record rights for each font family separately before distribution.

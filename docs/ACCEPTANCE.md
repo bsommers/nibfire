@@ -1,6 +1,6 @@
 # Acceptance ledger
 
-Only the first two criteria are in scope for onboarding. Structural success never certifies font quality.
+The harness runs the shared automated suite for each milestone. Manual criteria are tracked separately in [project state](STATE.md). Green checks alone cannot certify font quality.
 
 AC-001 **FR-001** — Review the inventory in STATE, three source assessments in RESEARCH and six surfaces in SPEC. Verify local documentation links.
 
