@@ -87,7 +87,8 @@ class DeskTests(unittest.TestCase):
         state = self.request("inspect", project="study")
         self.assertEqual(state["styles"]["text"]["family"], "Rillmark")
         profiles = {item["language"]: item for item in state["profiles"]}
-        self.assertEqual(profiles["de"]["missing_characters"], ["ß", "ẞ"])
+        self.assertTrue(profiles["de"]["complete"])
+        self.assertEqual(profiles["el"]["covered"], 69)
 
     def test_review_and_compare(self):
         self.connect()

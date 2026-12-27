@@ -12,6 +12,7 @@ from importlib.metadata import version
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unicodedata import combining
 
 import ufoLib2
 import uharfbuzz as hb
@@ -27,6 +28,7 @@ from .licensing import (
     license_for_notice,
     license_text,
 )
+from .marks import attach
 
 
 @dataclass(frozen=True)
@@ -111,6 +113,7 @@ def make_ufo(document, style):
         font.kerning[names[pair[0]], names[pair[1]]] = value
     if "E.ss01" in font:
         font.features.text = 'feature ss01 { featureNames { name "Rounded E"; }; sub E by E.ss01; } ss01;'
+    attach(font)
     font.glyphOrder = [g.name for g in font]
     return font
 
@@ -127,6 +130,16 @@ def check_binary(data, family, codepoints):
         require(font["name"].getDebugName(1) == family, "Family name mismatch")
         require(font.getGlyphName(0) == ".notdef", "Missing glyph zero")
         require(set(cmap) == set(codepoints), "Coverage mismatch")
+        mark_names = {name for code, name in cmap.items() if combining(chr(code))}
+        if mark_names:
+            require("GPOS" in font, "Missing mark positioning table")
+            features = font["GPOS"].table.FeatureList
+            tags = (
+                {item.FeatureTag for item in features.FeatureRecord}
+                if features
+                else set()
+            )
+            require({"mark", "mkmk"} <= tags, "Missing mark attachment features")
         for name in [".notdef", *cmap.values()]:
             shape = font["glyf"][name]
             advance = font["hmtx"][name][0]
@@ -134,7 +147,7 @@ def check_binary(data, family, codepoints):
                 require(advance == 280 and not shape.numberOfContours, "Invalid space")
                 continue
             require(
-                advance > 0
+                (advance == 0 if name in mark_names else advance > 0)
                 and shape.numberOfContours > 0
                 and shape.yMax > shape.yMin
                 and shape.xMax > shape.xMin,

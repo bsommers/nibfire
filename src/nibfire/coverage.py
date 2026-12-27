@@ -16,25 +16,32 @@ _LATIN = {
 }
 
 
+_GREEK = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρσςτυφχψωΆΈΉΊΌΎΏάέήίόύώΪΫϊϋΐΰ"
+
+
 def languages() -> list[str]:
     """Return the available profile IDs in stable order."""
-    return sorted(_LATIN)
+    return sorted([*_LATIN, "el"])
 
 
 def report(characters, language: str) -> dict:
     """Count exact mapped scalars without case folding or normalization."""
-    if not isinstance(language, str) or language not in _LATIN:
+    if not isinstance(language, str) or language not in languages():
         raise ForgeError(
             "INVALID_ARGUMENT", "Unknown language profile", available=languages()
         )
-    extra, sample = _LATIN[language]
-    # Default Unicode uppercasing expands ß into two S characters.
-    capitals = extra.replace("ß", "ẞ").upper()
-    required = set(ascii_letters + extra + capitals)
+    if language == "el":
+        required = set(_GREEK)
+        sample = "Καλημέρα κόσμε"
+    else:
+        extra, sample = _LATIN[language]
+        # Default Unicode uppercasing expands ß into two S characters.
+        capitals = extra.replace("ß", "ẞ").upper()
+        required = set(ascii_letters + extra + capitals)
     missing = sorted(required.difference(characters))
     return {
         "language": language,
-        "script": "Latn",
+        "script": "Grek" if language == "el" else "Latn",
         "profile": "core-letters-v1",
         "required": len(required),
         "covered": len(required) - len(missing),

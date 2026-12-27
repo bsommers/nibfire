@@ -10,13 +10,12 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import yaml
-from fontTools.agl import UV2AGL
 
+from .characters import extend, repertoire
 from .components import resolve
 from .errors import ForgeError
 from .families import DEFAULT, FAMILIES, mythic_recipe
 from .licensing import OFL, license_text, starter_rights
-from .repertoire import ACCENTS
 
 _MAX_BYTES = 1 << 20
 _RESERVED = re.compile(r"con|prn|aux|nul|(?:com|lpt)[1-9]")
@@ -126,7 +125,7 @@ def _validate_glyphs(data):
     _require(isinstance(family, str) and family in FAMILIES, "Unknown starter family")
     _require(family == DEFAULT or data.get("license") == OFL, "Missing starter license")
     records = data["glyphs"]
-    remaining = {UV2AGL[c]: c for c in [*range(33, 127), *map(ord, ACCENTS)]}
+    remaining = repertoire()
     remaining["E.ss01"] = None
     required = set("HOENARTS")
     _require(
@@ -312,13 +311,12 @@ def create(root: Path, project: str, *, extended=False, family=DEFAULT):
         )
     definition = FAMILIES[family]
     document = definition.drawings(extended)
+    if extended:
+        extend(document, family)
     document["license"] = OFL
     if family != DEFAULT:
         document["family_id"] = family
     styles = {key: definition.recipe(key) for key in _STYLES}
-    _validate_glyphs(document)
-    for recipe in styles.values():
-        _validate_style(recipe)
     revision = _revision(document, styles)
     with _project(root, project, new=True) as fd:
         files = {"glyphs.json": json.dumps(document, indent=2) + "\n"}

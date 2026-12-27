@@ -11,7 +11,7 @@ from nibfire.coverage import languages, report
 
 class CoverageTests(TestCase):
     def test_profiles_are_explicit_and_samples_use_their_letters(self):
-        self.assertEqual(languages(), ["de", "en", "es", "fr", "it", "pt"])
+        self.assertEqual(languages(), ["de", "el", "en", "es", "fr", "it", "pt"])
         for language in languages():
             with self.subTest(language=language):
                 empty = report([], language)
@@ -46,11 +46,9 @@ class CoverageTests(TestCase):
             pilot = workspace.init("pilot")
             self.assertEqual(report(pilot.coverage, "en")["covered"], 8)
             extended = workspace.init("study", extended=True)
-            expected = {"de": "ßẞ", "fr": "ÆæÿŒœŸ", "pt": "ÃÕãõ"}
+
             for language in languages():
                 with self.subTest(language=language):
                     result = report(extended.coverage, language)
-                    self.assertEqual(
-                        result["missing_characters"], sorted(expected.get(language, ""))
-                    )
-                    self.assertEqual(result["complete"], language not in expected)
+                    self.assertEqual(result["missing_characters"], [])
+                    self.assertTrue(result["complete"])

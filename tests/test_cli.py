@@ -143,5 +143,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.request("families", "--json")["rillmark"], "Rillmark")
         self.request("init", "study", "--family", "rillmark", "--extended", "--json")
         report = self.request("coverage", "study", "--language", "de", "--json")
-        self.assertEqual(report["missing_characters"], ["ß", "ẞ"])
+        self.assertTrue(report["complete"])
+        greek = self.request("coverage", "study", "--language", "el", "--json")
+        self.assertEqual((greek["script"], greek["covered"]), ("Grek", 69))
         self.request("coverage", "study", "--language", "unknown", "--json", status=2)

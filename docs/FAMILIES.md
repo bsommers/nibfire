@@ -6,8 +6,8 @@ A project ID names your working folder. A family ID selects the starting drawing
 
 | Family ID | Design | Text and Display stems | Extended kerning |
 | --- | --- | --- | --- |
-| mythic-uncial | Flared terminals and carved Display edges | 68 and 118 units | 90 pairs |
-| rillmark | Circular bowls, low bridges and flat terminals | 76 and 116 units | 57 pairs |
+| mythic-uncial | Flared terminals and carved Display edges | 68 and 118 units | 120 pairs |
+| rillmark | Circular bowls, low bridges and flat terminals | 76 and 116 units | 87 pairs |
 
 ## Compare the same words
 

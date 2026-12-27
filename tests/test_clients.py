@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from nibfire import ForgeError, Workspace, source
-from nibfire.clients import _CanvasPen, _Session, tui
+from nibfire.clients import _CanvasPen, _render, _Session, tui
 from nibfire.engine import make_ufo
 
 
@@ -19,6 +19,14 @@ class ClientTests(unittest.TestCase):
         self.root = Path(temporary.name)
         self.workspace = Workspace(self.root)
         self.workspace.init("pilot")
+
+    def test_mark_preview_matches_compiled_advance(self):
+        self.workspace.init("extended", extended=True)
+        session = _Session(self.root, self.workspace)
+        session.open("extended")
+        glyph, _, _ = _render(session, "display", "acutecomb", [])
+        self.assertEqual(glyph.width, 0)
+        self.assertEqual({a.name for a in glyph.anchors}, {"_top", "top"})
 
     def test_terminal_confirm_and_undo(self):
         output = io.StringIO()

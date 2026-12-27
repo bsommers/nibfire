@@ -245,7 +245,12 @@ def _ellipse(cx, cy, rx, ry, facet=0):
     return path
 
 
-def _noise(seed, *keys):
+# Canonical punctuation equivalents share carving jitter in both editors and builds.
+_CARVE_ALIASES = {"uni037E": "semicolon", "anoteleia": "periodcentered"}
+
+
+def _noise(seed, glyph_id, *indices):
+    keys = (_CARVE_ALIASES.get(glyph_id, glyph_id), *indices)
     data = repr((seed, keys)).encode("utf-8")
     return int.from_bytes(hashlib.sha256(data).digest()[:2], "big") / 32767.5 - 1
 

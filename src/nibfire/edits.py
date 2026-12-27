@@ -9,9 +9,9 @@ import secrets
 from dataclasses import dataclass
 
 import yaml
-from fontTools.agl import UV2AGL
 
 from . import source
+from .characters import repertoire
 from .engine import make_ufo
 from .errors import ForgeError
 
@@ -69,8 +69,8 @@ def _coordinate(part, field, indices):
 def _whole_drawing(glyphs, name, field):
     record = next((r for r in glyphs["glyphs"] if r["id"] == name), None)
     if record is None:
-        codes = {UV2AGL[c]: c for c in range(33, 127)}
-        _check(name in codes, "New glyphs require a printable ASCII glyph ID")
+        codes = repertoire()
+        _check(name in codes, "Use a glyph ID in the supported repertoire")
         record = {"id": name, "unicode": codes[name], "primitives": []}
         glyphs["glyphs"].append(record)
     record.setdefault(field, [])

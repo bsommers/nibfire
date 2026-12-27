@@ -17,7 +17,7 @@ nibfire init mythic-uncial
 nibfire inspect mythic-uncial
 ```
 
-Check the project name, style list and coverage. For all printable ASCII and 44 precomposed accented letters and nonbreaking space, use `nibfire init study --extended` in the same workspace. The negative test below applies to the pilot. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
+Check the project name, style list and coverage. For the 232-character [Latin and Greek repertoire](SCRIPTS.md), use `nibfire init study --extended` in the same workspace. The negative test below applies to the pilot. For this tutorial use the Mythic Uncial starter design with **H O E N A R T S** and space. If the inventory is incomplete, resolve missing drawings before comparing proofs.
 
 | Workspace path | What to do there |
 | --- | --- |

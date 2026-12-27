@@ -11,7 +11,7 @@
 
 ## Two reference families · v0.4 development
 
-**Rillmark** pairs circular bowls with low crossbars. **Mythic Uncial** keeps its flared terminals and carved Display cut. [Compare the families](docs/FAMILIES.md) or [audit six Latin letter profiles](docs/COVERAGE.md).
+**Rillmark** pairs circular bowls with low crossbars. **Mythic Uncial** keeps its flared terminals and carved Display cut. [Compare the families](docs/FAMILIES.md) or [audit Latin and Greek letter profiles](docs/COVERAGE.md).
 
 ![Orbit 42 Café Mañana rendered in both families and cuts](docs/assets/families.png)
 
@@ -21,6 +21,14 @@ nibfire init signs --family rillmark --extended
 nibfire coverage signs --language es
 ```
 
+### Latin and Greek
+
+Both families now include **232 mapped characters**. The extended starter covers all seven core letter profiles. Compare the tonos in Καλημέρα and the combined dots and accent in Μαΐου. The last two letters on each green line use automatic mark positioning.
+
+![Greek and Latin words in all four cuts, including combining marks](docs/assets/scripts.png)
+
+[Explore Greek and diacritics](docs/SCRIPTS.md) · [Check the inventories](docs/COVERAGE.md)
+
 ### Mythic Uncial
 
 ![NORTH STAR in Mythic Uncial Text and Display, each followed by a smaller proof line](docs/assets/specimen.png)
@@ -29,7 +37,7 @@ The **NORTH STAR** comparison comes from two compiled TrueType files. Look at th
 
 ![Kerning proof for AVATAR, To, Wa and Yo in Text and Display](docs/assets/spacing.png)
 
-Mythic Uncial has 90 kerning pairs. Compare the space below the T with the space between the diagonals in AV. HarfBuzz positions the letters in these specimens using the same OpenType tables you get in the fonts.
+Mythic Uncial has 120 kerning pairs. Compare the space below the T with the space between the diagonals in AV. HarfBuzz positions the letters in these specimens using the same OpenType tables you get in the fonts.
 
 [What’s new in v0.3.0](docs/RELEASE-0.3.md) · [Run a visual regression check](docs/QUALITY.md)
 
@@ -80,7 +88,7 @@ At the terminal prompt enter `proof HERO STONE`. Open the returned HTML file in 
 
 ![Uppercase, lowercase, numerals and selected punctuation drawn with the extended Text font](docs/assets/alphabet.png)
 
-`--extended` draws all 95 printable ASCII characters including space, plus a nonbreaking space and 44 accented upper- and lowercase letters. Try `café`, `piñata` and `déjà vu`. Omit it for the eight-letter design exercise in the guide. Both modes include a visible missing-glyph symbol. Proofing rejects unsupported text before browser fallback can conceal a gap.
+`--extended` draws printable ASCII, additional Latin letters, monotonic Greek, combining marks and punctuation. Try `Straße`, `Œuvre`, `São` and `κόσμος`. Omit it for the eight-letter design exercise in the guide. Both modes include a visible missing-glyph symbol. Proofing rejects unsupported text before browser fallback can conceal a gap.
 
 | ![Source](docs/assets/icons/icon-source.svg) | ![Build](docs/assets/icons/icon-build.svg) | ![Proof](docs/assets/icons/icon-proof.svg) |
 | --- | --- | --- |

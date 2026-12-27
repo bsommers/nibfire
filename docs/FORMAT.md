@@ -28,11 +28,11 @@ Stem and bar coordinates describe centerlines. A diagonal takes two distinct end
 
 ## Extended repertoire
 
-The loader requires the eight pilot records and accepts further printable ASCII glyphs, nonbreaking space and both cases of áàâäéèêëíìîïóòôöúùûüñç. Use Adobe glyph names such as zero and eacute. Accent records have independent outlines. The samples use precomposed characters. Combining marks and other scripts are outside this preview.
+The loader requires the eight pilot records. The [repertoire](../src/nibfire/characters.py) permits additional printable ASCII, Latin, Greek and six combining marks. The engine supplies space and nonbreaking space. Use Adobe glyph names where available and uniXXXX for the remaining BMP mappings. Precomposed letters keep their own editable outlines. [Diacritics](SCRIPTS.md) describes generated anchors and shaping rules.
 
 A stroke primitive has an id, type stroke, start coordinate and segments. Each segment contains one endpoint for a line or two control points and an endpoint for a cubic. A final endpoint equal to the start closes the stroke. The engine expands strokes using the cut's horizontal and vertical widths. A cubic primitive instead describes a closed filled shape with a boolean hole flag.
 
-The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. 90 Mythic Uncial starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
+The optional kerning object in glyphs.json maps two covered characters to integer adjustments from −150 through 150 design units. 120 Mythic Uncial starter pairs include AV at −62. Existing pairs are editable through paths such as /kerning/AV. The compiler generates OpenType positioning. When E.ss01 is present the compiler also generates a substitution for uppercase E. Standalone proofs with an E show both forms. No arbitrary feature source is executed.
 
 ## Style recipe
 

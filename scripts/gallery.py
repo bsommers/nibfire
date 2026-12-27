@@ -49,8 +49,11 @@ def word(font, text, x, y, size, color=WHITE):
         name = font.getGlyphName(glyph.codepoint)
         pen = SVGPathPen(glyphs)
         glyphs[name].draw(pen)
+        # HarfBuzz offsets place zero-advance combining marks over their base.
+        origin = x + pos.x_offset * size / 1000
+        baseline = y - pos.y_offset * size / 1000 if pos.y_offset else y
         shapes.append(
-            f'<path transform="translate({x:.3f} {y}) scale({size / 1000} {-size / 1000})" d="{pen.getCommands()}" fill="{color}"/>'
+            f'<path transform="translate({origin:.3f} {baseline}) scale({size / 1000} {-size / 1000})" d="{pen.getCommands()}" fill="{color}"/>'
         )
         x += pos.x_advance * size / 1000
     if x > 1160:
@@ -142,6 +145,7 @@ def main():
         save(DOCS / "spacing.svg", page(1200, 390, spacing))
         w.init("rillmark", family="rillmark", extended=True)
         study = label(52, 54, 20, "NIBFIRE   /   TWO FAMILIES     +     ONE PROOF")
+        scripts = label(50, 54, 20, "LATIN    +    ΕΛΛΗΝΙΚΑ     /     232 CODE POINTS")
         for i, (name, starter_font, style) in enumerate(
             [
                 ("MYTHIC UNCIAL", text, "text"),
@@ -159,8 +163,20 @@ def main():
             color = BLUE if starter_font else "#ffaf78"
             study += label(52, base - 82, 17, f"{name}    /    {style.upper()}", color)
             study += word(font, "Orbit 42   Café   Mañana", 49, base, 69)
+            line = 104 + i * 208
+            scripts += label(52, line, 16, f"{name}   /   {style.upper()}", color)
+            scripts += word(font, "Καλημέρα κόσμε   Μαΐου   Φως", 50, line + 76, 54)
+            scripts += word(
+                font,
+                "Straße   Œuvre   São   Æsir   Noël   x\u0301   β\u0308",
+                50,
+                line + 146,
+                38,
+                MINT,
+            )
             if not starter_font:
                 font.close()
+        save(DOCS / "scripts.svg", page(1200, 920, scripts))
         save(DOCS / "families.svg", page(1200, 710, study))
         text.close()
         display.close()

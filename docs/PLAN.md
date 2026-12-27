@@ -44,3 +44,11 @@ M13 follows M12. Extract a registry of trusted family definitions and route init
 M14 follows the registry work. Compare project coverage with explicit Latin language profiles in Python, CLI and MCP. AC-014 requires exact missing characters and rejection of unknown languages. Profile research and family drawing can proceed independently.
 
 M15 integrates both slices. Add Rillmark, proof both cuts, check family attribution and run pixel and FontBakery checks for both families. AC-015 blocks completion on any wrong attribution, rendering regression or profile failure. Run codex-harness verify for all three slices. Font publication remains a separate maintainer decision.
+
+## v0.4 · Latin completion and modern Greek
+
+M16 follows M15. Complete six Latin core-letter inventories in both families and add inverted punctuation. AC-016 requires exact mappings and continued loading of the earlier starter.
+
+M17 adds zero-width combining marks and generated attachment anchors. AC-017 requires inspecting shaped positions and comparing composed and decomposed input, including marks stacked above a base.
+
+M18 brings the Latin and mark work together with modern monotonic Greek in both families. AC-018 requires Greek letters and punctuation in compiled proofs, coverage through the public clients and clean checks on all four cuts. Run codex-harness verify. Block on missing mappings, misplaced marks or a failed font gate. Polytonic Greek and native reader approval remain separate work.

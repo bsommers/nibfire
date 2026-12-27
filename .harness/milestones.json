@@ -431,5 +431,89 @@
       "Latin profiles only"
     ],
     "remaining": []
+  },
+  "M16": {
+    "objective": "Complete Latin profiles",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M15"
+    ],
+    "deliverables": [
+      "Complete Latin profiles"
+    ],
+    "acceptance": [
+      "AC-016"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/latin.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Latin and modern monotonic Greek profiles"
+    ],
+    "remaining": []
+  },
+  "M17": {
+    "objective": "Attach combining marks",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M16"
+    ],
+    "deliverables": [
+      "Attach combining marks"
+    ],
+    "acceptance": [
+      "AC-017"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/marks.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Latin and modern monotonic Greek profiles"
+    ],
+    "remaining": []
+  },
+  "M18": {
+    "objective": "Modern monotonic Greek",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M17"
+    ],
+    "deliverables": [
+      "Modern monotonic Greek"
+    ],
+    "acceptance": [
+      "AC-018"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/greek.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Latin and modern monotonic Greek profiles"
+    ],
+    "remaining": []
   }
 }

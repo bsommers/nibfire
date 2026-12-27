@@ -21,6 +21,7 @@ class StdioServerTests(unittest.TestCase):
             root = Path(directory)
             with Workspace(root) as workspace:
                 original = workspace.init("sample")
+                workspace.init("greek", family="rillmark", extended=True)
 
             def snapshot():
                 return {
@@ -86,6 +87,8 @@ class StdioServerTests(unittest.TestCase):
                         pixels.append(image.tobytes())
                 self.assertEqual(len(set(pixels)), count)
 
+            greek = await invoke("check_coverage", project="greek", language="el")
+            self.assertEqual((greek["script"], greek["covered"]), ("Grek", 69))
             audit = await invoke("check_coverage", project="sample", language="es")
             self.assertIn("U+00F1", audit["missing"])
             info = await invoke("inspect_project", project="sample")

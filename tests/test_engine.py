@@ -98,7 +98,7 @@ class EngineTests(unittest.TestCase):
         snapshot = w.init("extended", extended=True)
         characters = "".join(map(chr, range(32, 127)))
         self.assertEqual("".join(snapshot.coverage[:95]), characters)
-        self.assertEqual(len(snapshot.coverage), 140)
+        self.assertEqual(len(snapshot.coverage), 232)
         for style in snapshot.styles:
             build = w.build_font("extended", style, revision=snapshot.revision)
             self.assertEqual(

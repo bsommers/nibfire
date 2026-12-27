@@ -2,7 +2,11 @@
 
 ## v0.4 development
 
-The new milestones introduce [reusable starters](FAMILIES.md), six [letter profiles](COVERAGE.md) and Rillmark. The extended Mythic Uncial revision matches v0.3. Tests exercise eleven MCP tools, family-specific attribution and proof rasters for both cuts of both families. Printed reading trials, host-specific MCP checks and rights review for separate font publication remain open.
+The extended starter now contains 232 mappings. The seven [letter profiles](COVERAGE.md) pass on both families. Shaping tests cover precomposed and decomposed text, mark stacking and Greek punctuation in four cuts. See [Greek and diacritics](SCRIPTS.md) for the manual checks that remain.
+
+### Earlier family expansion
+
+The new milestones introduce [reusable starters](FAMILIES.md), six [letter profiles](COVERAGE.md) and Rillmark. The original 140-character Mythic Uncial project retains its v0.3 revision when reopened. Tests exercise eleven MCP tools, family-specific attribution and proof rasters for both cuts of both families. Printed reading trials, host-specific MCP checks and rights review for separate font publication remain open.
 
 ## v0.3.0
 

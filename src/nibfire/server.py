@@ -66,7 +66,7 @@ def serve(root: Path) -> None:
 
     @server.tool()
     async def check_coverage(project: str, language: str) -> CallToolResult:
-        """Audit core Latin letters for de, en, es, fr, it or pt. Show missing scalars."""
+        """Audit core letters for de, el, en, es, fr, it or pt. Show missing scalars."""
         return await call(Workspace.coverage, project, language)
 
     @server.tool()

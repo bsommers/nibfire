@@ -80,7 +80,7 @@ Successful tools return the result as both structured content and JSON text. Wor
 
 | Tool | Arguments | What to check |
 | --- | --- | --- |
-| `check_coverage` | `{"project":"mythic-uncial","language":"es"}` | [Core letters](COVERAGE.md), missing scalars and sample phrase |
+| `check_coverage` | `{"project":"mythic-uncial","language":"el"}` | [Core letters](COVERAGE.md), missing scalars and sample phrase |
 | `inspect_project` | `{"project":"mythic-uncial"}` | Revision, style names and coverage |
 | `build_font` | `{"project":"mythic-uncial","style":"text"}` | Capture the returned `build_id`, here `b1`. Supply the inspected `revision` as an optional argument to pin the build |
 | `build_font` | `{"project":"mythic-uncial","style":"display"}` | Capture the second ID, here `b2`. Check source revisions match |
@@ -137,7 +137,7 @@ Use the pilot project for this example. Inspect its revision, then inspect H and
 }
 ```
 
-`propose_glyph` is shorthand for proposing one change with path `/drawing/I` and the primitive list as its value. Use the corresponding ASCII glyph ID, such as `zero` for 0. To proof a proposed new letter before accepting it, put this path and value into three candidate variants and include I in the sample. For example, vary the top of the stem between 680, 700 and 720. Until a human applies an edit, building the original pilot and asking for I still yields `MISSING_GLYPHS`.
+`propose_glyph` is shorthand for proposing one change with path `/drawing/I` and the primitive list as its value. Use the corresponding glyph ID, such as `zero` for 0 or `alpha` for α. To proof a proposed new letter before accepting it, put this path and value into three candidate variants and include I in the sample. For example, vary the top of the stem between 680, 700 and 720. Until a human applies an edit, building the original pilot and asking for I still yields `MISSING_GLYPHS`.
 
 ### Compare three alternatives
 

@@ -8,7 +8,7 @@ import pathops
 import ufoLib2
 from fontTools.pens.basePen import BasePen
 
-from . import Workspace, source
+from . import Workspace, marks, source
 from .drawing import _expand, _noise, bearings, draw
 from .errors import ForgeError
 
@@ -129,7 +129,10 @@ def _render(session, style, letter, edits):
             row[index] = edit["value"]
     if not 1 <= recipe["stroke"]["stem_width"] <= 2000:
         raise ValueError("Stem width must be between 1 and 2000")
-    glyph = ufoLib2.Font().newGlyph(letter)
+    preview = ufoLib2.Font()
+    preview.info.unitsPerEm = session.document["upm"]
+    glyph = preview.newGlyph(letter)
+    glyph.unicode = record["unicode"]
     if record.get("components"):
         # Resolve only for composite previews. Ordinary node drags stay local.
         document = dict(session.document)
@@ -139,6 +142,8 @@ def _render(session, style, letter, edits):
         resolved = source.resolve(document)
         record = next(g for g in resolved["glyphs"] if g["id"] == letter)
     draw(glyph, record, recipe)
+    if glyph.unicode is not None and chr(glyph.unicode) in marks.CHARACTERS:
+        marks.attach(preview)
     return glyph, record, recipe
 
 
@@ -717,7 +722,8 @@ def _desktop(window, session):
             bounds = glyph.getControlBounds()
             top = max(805, bounds.yMax + 30)
             bottom = min(-255, bounds.yMin - 30)
-            scale = min(h / (top - bottom), w / (glyph.width + 230))
+            span = glyph.width or (bounds.xMax - bounds.xMin)
+            scale = min(h / (top - bottom), w / (span + 230))
             baseline = (h + (top + bottom) * scale) / 2
             offset = (w - glyph.width * scale) / 2
             if guides.get():
@@ -735,6 +741,8 @@ def _desktop(window, session):
             glyph.draw(_CanvasPen(canvas, scale, offset, baseline))
             if show_points.get() and field.get():
                 ox, oy = _origin(record, recipe)
+                if glyph.width == 0:
+                    ox += glyph.getBounds().xMin - bearings(record, recipe)[0]
 
                 def screen(x, y):
                     return offset + (x + ox) * scale, baseline - (y + oy) * scale

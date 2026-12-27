@@ -31,3 +31,9 @@ AC-013 — Preserve the v0.3 extended revision, isolate new project data and fai
 AC-014 — Check complete and incomplete letter inventories, missing scalars and invalid languages through automated profile and adapter tests.
 
 AC-015 — Compile Text and Display for both families, verify distinct rendered specimens and inspect embedded attribution and packaged OFL notices.
+
+AC-016 — All six Latin profiles complete in new extended projects, including both cases of sharp S, ligature letters and the missing accented letters. Verify old sources without rewriting them.
+
+AC-017 — Check mark widths, OpenType attachment features, canonical composition and actual shaping positions.
+
+AC-018 — Inspect modern monotonic Greek mappings, distinguish final sigma, check punctuation and verify mixed-script proofs and language reports.
