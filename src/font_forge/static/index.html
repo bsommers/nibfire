@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Font Forge · Proof desk</title>
+<link rel="stylesheet" href="/desk.css">
+<script defer src="/desk.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M3 3h30l-5 6H10v5h15l-5 6H10v10l-7 4zM16 25h10v3H16z"/></svg>Font Forge</div>
+  <span class="tag">LOCAL WORKSPACE</span>
+  <div class="tools"><select id="projects" aria-label="Project"></select><button id="create">+ New project</button></div>
+</header>
+<main>
+  <div class="title"><div><small>WORKBENCH &nbsp;/&nbsp; STATIC CUTS</small><h1>Proof desk</h1></div>
+    <div class="tools"><button id="refresh">Reload source</button><button class="primary" id="build">Build both cuts ↗</button></div>
+  </div>
+  <p id="status" role="status">Connecting to local workspace…</p>
+  <section id="empty" hidden><h2>Draw from a shared skeleton.</h2><p>Create a starter project to compare the same eight letters in Text and Display.</p><button id="start" class="primary">Create starter project</button></section>
+  <div id="desk" hidden>
+    <section aria-label="Comparison">
+      <div class="controls">
+        <label>Proof text<input id="words" value="HERO STONE" maxlength="64" spellcheck="false"></label>
+        <label>Size <output id="px">72 px</output><input type="range" min="14" max="120" id="size" value="72"></label>
+      </div>
+      <div id="proofs" hidden>
+        <article id="text"><div class="row"><h2>Text</h2><small></small></div><p></p><details><summary>Build ID</summary><code></code></details></article>
+        <article id="display"><div class="row"><h2>Display</h2><small></small></div><p></p><details><summary>Build ID</summary><code></code></details></article>
+      </div>
+      <div id="waiting">Build the current revision to see both cuts.</div>
+      <p class="hint">Coverage · <span id="coverage"></span> and space</p>
+    </section>
+    <aside>
+      <small>DESIGN CONTROLS</small><h2 id="family"></h2>
+      <details><summary>Source revision</summary><code id="revision"></code></details>
+      <hr>
+      <label>Parameter<select id="parameter">
+        <option value="display">Display stem width</option>
+        <option value="text">Text stem width</option>
+        <option value="bridge">Shared H crossbar height</option>
+      </select></label>
+      <label>Design units<input type="number" id="value" step="1"></label>
+      <p id="old" class="hint"></p>
+      <button id="review" class="primary">Review change</button>
+      <button id="undo">Undo last edit</button>
+      <hr>
+      <p class="hint">Each cut uses the same 1,000-unit grid. Review both before accepting a new design.</p>
+    </aside>
+  </div>
+</main>
+<dialog id="newProject">
+  <h2>Create a project</h2><p>Start from the Mythic Uncial pilot family.</p>
+  <form id="init"><label>Project ID<input id="newName" value="mythic-uncial" required pattern="[a-z][a-z0-9\-]{0,62}" maxlength="63"></label>
+  <div class="tools"><button type="button" id="cancel">Cancel</button><button class="primary">Create project</button></div></form>
+</dialog>
+<dialog id="confirm"><h2>Review source edit</h2><p id="difference"></p><p>Saving normalizes the edited file and removes comments.</p>
+  <div class="tools"><button id="reject">Cancel</button><button class="primary" id="save">Save change</button></div>
+</dialog>
+</body>
+</html>

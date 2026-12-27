@@ -62,5 +62,130 @@
       "Documentation only"
     ],
     "remaining": []
+  },
+  "M03": {
+    "objective": "Compile static cuts",
+    "scope": "Compile static cuts",
+    "dependencies": [
+      "M02"
+    ],
+    "deliverables": [
+      "Compile static cuts"
+    ],
+    "acceptance": [
+      "AC-003"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product"
+    ],
+    "files": [],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local trusted workspaces"
+    ],
+    "remaining": []
+  },
+  "M04": {
+    "objective": "Validate and proof",
+    "scope": "Validate and proof",
+    "dependencies": [
+      "M03"
+    ],
+    "deliverables": [
+      "Validate and proof"
+    ],
+    "acceptance": [
+      "AC-004"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product"
+    ],
+    "files": [],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local trusted workspaces"
+    ],
+    "remaining": []
+  },
+  "M05": {
+    "objective": "Edit and undo",
+    "scope": "Edit and undo",
+    "dependencies": [
+      "M04"
+    ],
+    "deliverables": [
+      "Edit and undo"
+    ],
+    "acceptance": [
+      "AC-005"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product"
+    ],
+    "files": [],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local trusted workspaces"
+    ],
+    "remaining": []
+  },
+  "M06": {
+    "objective": "Serve MCP tools",
+    "scope": "Serve MCP tools",
+    "dependencies": [
+      "M05"
+    ],
+    "deliverables": [
+      "Serve MCP tools"
+    ],
+    "acceptance": [
+      "AC-006"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product"
+    ],
+    "files": [],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local trusted workspaces"
+    ],
+    "remaining": []
+  },
+  "M07": {
+    "objective": "Open interactive clients",
+    "scope": "Open interactive clients",
+    "dependencies": [
+      "M05"
+    ],
+    "deliverables": [
+      "Open interactive clients"
+    ],
+    "acceptance": [
+      "AC-007"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product"
+    ],
+    "files": [],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Local trusted workspaces"
+    ],
+    "remaining": []
   }
 }

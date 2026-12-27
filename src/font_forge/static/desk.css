@@ -1,0 +1,71 @@
+:root {
+  color-scheme: dark;
+  --ink: #091219;
+  --line: #29404c;
+  --mint: #78e7ca;
+  --muted: #a6bac5;
+  --size: 72px;
+  font: 16px/1.5 system-ui,sans-serif;
+  color: #eef5f5;
+  background: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] {display:none!important}
+body,h1,h2,p { margin:0; }
+header,.brand,.title,.tools,.controls,.row {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.title,.row {justify-content:space-between}
+header {padding:16px max(5%,calc(50% - 640px)); border-bottom:1px solid var(--line); gap:24px;}
+header .tools {margin-left:auto}
+.brand {font-size:22px; letter-spacing:-.7px; font-weight:700; gap:5px;}
+.brand svg,small,output {color:var(--mint)}
+.tag,small,code,output {font:12px/1.6 ui-monospace,monospace; letter-spacing:1.3px}
+.tag {color:var(--muted); border-left:1px solid var(--line); padding-left:22px;}
+main {width:min(1280px,90%); margin:36px auto}
+h1 {font-size:clamp(36px,5vw,56px); font-weight:550; line-height:1.18; letter-spacing:-2px;}
+h2 {font-size:22px; font-weight:560; letter-spacing:-.4px}
+button,input,select {border-radius:7px; border:1px solid #395461; padding:11px 15px; background:#101f29; color:inherit; font:inherit; min-width:0; max-width:100%}
+button {cursor:pointer; font-weight:600; font-size:14px}
+button:hover {background:#253d47;}
+.primary {background:var(--mint); color:var(--ink); border-color:transparent;}
+.primary:hover {background:#a8f9e4;}
+button:disabled {opacity:.5; cursor:default}
+input,select {background:var(--ink); accent-color:var(--mint)}
+:focus-visible {outline:3px solid #f4bd73; outline-offset:3px}
+#status {min-height:24px; margin:14px 0 22px; color:var(--muted); overflow-wrap:anywhere}
+#status.error {color:#ffbf95}
+#desk {display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,26%); gap:22px; align-items:start}
+section,aside,dialog {border:1px solid var(--line); border-radius:14px; background:#101d27; min-width:0}
+section {overflow:hidden}
+aside,dialog,#empty {padding:26px}
+.controls {gap:22px; padding:20px 26px; align-items:start}
+label {display:block; color:var(--muted); font-size:14px; font-weight:550}
+label input,label select {display:block; margin-top:6px; width:100%; color:#f2f7f9; font-size:16px}
+input[type=range] {height:48px; padding:0; margin-inline:0}
+.controls label:first-child {flex:3 1 220px}
+.controls label+label {flex:1 1 120px}
+output {float:right}
+article,#waiting {background:#0c1821; border-block-start:1px solid var(--line); padding:21px 26px}
+article small {letter-spacing:.2px}
+article p {font:var(--size)/1.35 sans-serif; white-space:pre-wrap; overflow-wrap:anywhere; margin:20px 0; color:#fffaea; font-synthesis:none}
+#display p {color:var(--mint)}
+summary {cursor:pointer; width:fit-content}
+details,.hint {color:var(--muted); font-size:14px}
+code {overflow-wrap:anywhere; color:#e3f1f8; letter-spacing:0}
+section .hint {padding:16px 26px; border-top:1px solid var(--line)}
+aside h2 {margin:6px 0 8px; overflow-wrap:anywhere}
+hr {border:0; border-top:1px solid var(--line); margin:22px 0}
+aside label {margin-bottom:16px}
+aside button {width:100%; margin-top:14px}
+#coverage {font-family:monospace; color:var(--mint)}
+dialog {width:min(450px,90%); color:inherit}
+dialog::backdrop {background:#020a10ce}
+dialog p,#empty p {margin:14px 0 18px; overflow-wrap:anywhere}
+dialog .tools {justify-content:flex-end; margin-top:20px}
+@media (max-width:850px) {
+  #desk {grid-template-columns:minmax(0,1fr)}
+  .tag {display:none}
+  header .tools {margin-left:0; max-width:100%}
+  .tools {gap:8px}
+  .controls,article,aside {padding:16px}
+  main {margin-top:22px}
+}

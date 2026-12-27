@@ -1,11 +1,9 @@
 # Project state
 
-Initial onboarding · specification phase. Owner inferred from the destination GitHub account, @bsommers.
+Owner @bsommers. The initial checkout contained three local notes and a codex-coding scaffold without an application. [Research](RESEARCH.md) records the evidence. Private notes remain local.
 
-The starting workspace held a codex-coding scaffold, three local research notes and empty source, test, input, output, distribution and specification folders. There was no prior Git history, package manifest, product CI, application entry point or deployment. The conversation contained illustrative code and referenced an absent image. Private notes remain local. [Research](RESEARCH.md) records the derived findings.
+The first implementation compiles Text and Display as UFO 3 and static TTF from one original eight-letter starter. An independent read-back checks metrics, coverage, counters and names. HarfBuzz checks proof strings before HTML generation. Deterministic build tests exercise two fresh workspaces. Drawing uses PathOps before compilation. A redundant compiler overlap pass failed on mixed curves in R, so the compiler preserves the premerged contours.
 
-The first two milestones produced the requirements, architecture, six interface designs, example fixture and test plan. The baseline harness had only a structural check. The new documentation check exercises examples and links. See [verification](VERIFICATION.md) to reproduce evidence. No font, application test, MCP connection or release is claimed.
+Local source edits support preview, revision checks, a single-file replacement and one undo. The five stdio MCP operations were exercised using a child process. Host-specific configuration needs separate review. Terminal and Tk clients use the same Python operations.
 
-Next review the source model, working name and Python binding with the maintainer. Start P03 with the H and O fixture and invalid-input tests. Outstanding decisions include desktop toolkit, supported operating systems, package names, resource budgets and the license of any original family. No permission to ship third-party artwork is assumed.
-
-Onboarding verification passed both structure and documentation after moving harness IDs to standalone definitions. The pilot fixture rejects unsupported letters.
+Use trusted local POSIX workspaces. The complete isolation and accessibility targets remain open. An automated gate reports checks only. A maintainer must review original family rights, visual quality, name availability and distribution terms before public font releases.
