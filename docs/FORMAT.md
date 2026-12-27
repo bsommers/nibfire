@@ -1,0 +1,49 @@
+# Source and artifact format · proposal v1
+
+Keep each project in `projects/<project>/`. A project ID matches `[a-z][a-z0-9-]{0,62}` in full. Reject reserved device names and duplicates after case folding. All text is UTF-8. Require schema version 1 on each source. Reject duplicate keys, unknown fields, nonfinite numbers and executable expressions. Preserve original files on incompatible versions.
+
+## Shared drawing
+
+The following excerpt from `glyphs.json` illustrates H. Coordinates are design units, positive up from baseline zero. An ID belongs to a primitive within a glyph. A Unicode scalar may map to only one default glyph. Use null for unencoded alternates.
+
+```json
+{
+  "schema": 1,
+  "upm": 1000,
+  "glyphs": [{
+    "id": "H", "unicode": 72,
+    "primitives": [
+      {"id": "left", "type": "stem", "x": 110, "y0": 0, "y1": 700},
+      {"id": "right", "type": "stem", "x": 510, "y0": 0, "y1": 700},
+      {"id": "bridge", "type": "bar", "x0": 110, "x1": 510, "y": 336}
+    ]
+  }]
+}
+```
+
+Stem and bar coordinates describe centerlines. A diagonal takes two distinct endpoints. A ring takes a center and positive outer radii. Use explicit cubic contours for R and S with a start point and ordered triples of two controls and an endpoint per segment. Close paths explicitly and mark holes. Reject unknown types, open paths, empty ink except space, and self-intersections after expansion. Require a visible .notdef at glyph zero. Supply space with advance 280 and no contours. The example above omits those required production records.
+
+## Style recipe
+
+Example `display.yaml` uses a restricted YAML mapping of scalar values. Units are relative to the shared 1000 units per em. Widths must be positive. Derive contrast as bar width divided by stem width.
+
+```yaml
+schema: 1
+family: Mythic Uncial Display
+style: Regular
+metrics: {cap_height: 700, x_height: 510, ascender: 770, descender: -230, line_gap: 140}
+stroke: {stem_width: 118, bar_width: 72}
+terminals: {serif_width: 64, serif_height: 46, bevel: 12}
+carve: {baseline_jitter: 9, edge_roughness: 2.5, seed: 42}
+spacing: {left_sb: 72, right_sb: 72, tracking: 28}
+```
+
+For `text.yaml` use family Mythic Uncial, Regular. Keep cap height 700. Use x-height 490, ascender 760, descender −220 and line gap 120. Set stem and bar widths to 68 and 54, serif width and height to 24 and 18, bearings to 55 each, seed to 42 and all effects and tracking to zero.
+
+Expand strokes with terminals, apply bounded bevels and deterministic texture keyed by glyph, contour and point identity, then union overlaps and round once. Reject collapsed counters. Translate the final ink minimum to the left bearing. Advance equals ink width plus both bearings plus tracking. For 500 units of ink in Display, advance is 672. Do not add CSS tracking again. Space uses its own advance. Record overshoot and bounds against line metrics.
+
+## Build record
+
+An immutable `output/<build_id>/manifest.json` lists schema, project, revision, style, input digests, tool versions, options, timestamp policy, warnings and artifacts with relative paths, byte sizes and SHA-256 digests. Hash directory contents via a sorted list of relative paths and file digests. Never include the manifest in its own digest list. Individual cuts are independent. A comparison requires two successful builds of the same revision and records both IDs. A failed second cut cannot replace an accepted pair.
+
+Keep `rights.json` with creator, source, permission evidence, license identifier and notices for each asset. Missing rights block distribution. Optional feature source `features.fea` enters the revision only once feature support ships. Reject unsupported files that claim to affect compilation.

@@ -1,0 +1,13 @@
+{
+  "project": "mythic-uncial",
+  "styles": ["text", "display"],
+  "coverage": "HOENARTS ",
+  "sizes_px": [14, 72],
+  "samples": ["HERO STONE", "NORTH SEA", "HEART", "HORN STONE HEART", "NORTH STAR", "HHHOHHH"],
+  "negative": {"text": "RIVER", "missing": ["I", "V"]},
+  "proposal": {
+    "project": "mythic-uncial",
+    "revision": "rev1",
+    "changes": [{"path": "/display/stroke/stem_width", "value": 120}]
+  }
+}

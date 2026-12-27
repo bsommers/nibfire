@@ -1,0 +1,66 @@
+{
+  "M01": {
+    "objective": "Inventory goals and evaluate supplied sources",
+    "scope": "Inventory",
+    "dependencies": [],
+    "deliverables": [
+      "docs/STATE.md",
+      "docs/RESEARCH.md",
+      "docs/SPEC.md"
+    ],
+    "acceptance": [
+      "AC-001"
+    ],
+    "checks": [
+      "structure",
+      "documentation"
+    ],
+    "files": [
+      "docs/STATE.md",
+      "docs/RESEARCH.md",
+      "docs/SPEC.md"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Documentation only"
+    ],
+    "remaining": []
+  },
+  "M02": {
+    "objective": "Specify interfaces and onboarding",
+    "scope": "Plan",
+    "dependencies": [
+      "M01"
+    ],
+    "deliverables": [
+      "docs/PLAN.md",
+      "docs/ARCHITECTURE.md",
+      "docs/CONTRACTS.md",
+      "docs/MCP.md",
+      "docs/USER-GUIDE.md",
+      "docs/API.md"
+    ],
+    "acceptance": [
+      "AC-002"
+    ],
+    "checks": [
+      "structure",
+      "documentation"
+    ],
+    "files": [
+      "docs/PLAN.md",
+      "docs/ARCHITECTURE.md",
+      "docs/CONTRACTS.md",
+      "docs/MCP.md",
+      "docs/USER-GUIDE.md",
+      "docs/API.md"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Documentation only"
+    ],
+    "remaining": []
+  }
+}

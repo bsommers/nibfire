@@ -1,0 +1,15 @@
+[project]
+name = "font-forge"
+
+[checks.structure]
+command = ["@validate"]
+required = true
+
+[runner]
+model = "gpt-5"
+max_turns = 4
+
+[checks.documentation]
+command = ["python3", "tests/check_docs.py"]
+required = true
+timeout_seconds = 30
