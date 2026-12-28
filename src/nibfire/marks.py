@@ -9,6 +9,25 @@ CHARACTERS = "\u0300\u0301\u0302\u0303\u0308\u0327"
 _BOTTOM = "\u0327"
 
 
+def valid_position(value):
+    return (
+        isinstance(value, list)
+        and len(value) == 2
+        and all(type(coord) is int and abs(coord) <= 4096 for coord in value)
+    )
+
+
+def anchor_names(record):
+    code = record["unicode"]
+    char = chr(code) if code is not None else ""
+    if char and char in CHARACTERS:
+        side = "bottom" if char == _BOTTOM else "top"
+        return {side, "_" + side}
+    if char.isalpha() or record["id"] == "E.ss01":
+        return {"top", "bottom"}
+    return set()
+
+
 def extend(document, family_id):
     """Both families draw these skeletons at their own recipe weights."""
     shapes = {

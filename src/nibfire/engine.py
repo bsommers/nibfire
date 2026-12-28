@@ -55,6 +55,8 @@ def digest(data):
 def make_ufo(document, style):
     from .drawing import draw
 
+    # Keep the parent glyph's overrides independent of component geometry.
+    overrides = {g["id"]: g["anchors"] for g in document["glyphs"] if "anchors" in g}
     if any("components" in record for record in document["glyphs"]):
         from .source import resolve
 
@@ -69,7 +71,7 @@ def make_ufo(document, style):
         info.openTypeNameLicense = "This Font Software is licensed under the SIL Open Font License, Version 1.1."
         info.openTypeNameLicenseURL = LICENSE_URL
         info.versionMajor = 0
-        info.versionMinor = 300
+        info.versionMinor = 400
     metrics = style["metrics"]
     info.ascender = info.openTypeHheaAscender = metrics["ascender"]
     info.descender = info.openTypeHheaDescender = metrics["descender"]
@@ -114,8 +116,31 @@ def make_ufo(document, style):
     if "E.ss01" in font:
         font.features.text = 'feature ss01 { featureNames { name "Rounded E"; }; sub E by E.ss01; } ss01;'
     attach(font)
+    for name, positions in overrides.items():
+        anchors = {a.name: a for a in font[name].anchors}
+        for side, (x, y) in positions.items():
+            if side not in anchors:
+                raise ForgeError("INVALID_SOURCE", f"Unavailable anchor {name}/{side}")
+            anchors[side].x, anchors[side].y = x, y
     font.glyphOrder = [g.name for g in font]
     return font
+
+
+def anchor_positions(document, styles):
+    """Group actual UFO positions by glyph and anchor at this revision."""
+    result = {}
+    for style, recipe in styles.items():
+        font = make_ufo(document, recipe)
+        for glyph in font:
+            for anchor in glyph.anchors:
+                result.setdefault(glyph.name, {}).setdefault(anchor.name, {})[style] = [
+                    anchor.x,
+                    anchor.y,
+                ]
+    for record in document["glyphs"]:
+        for name, point in record.get("anchors", {}).items():
+            result[record["id"]][name]["override"] = point.copy()
+    return result
 
 
 def require(condition, message):

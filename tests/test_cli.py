@@ -146,4 +146,6 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(report["complete"])
         greek = self.request("coverage", "study", "--language", "el", "--json")
         self.assertEqual((greek["script"], greek["covered"]), ("Grek", 69))
+        points = self.request("anchors", "study", "--glyph", "beta", "--json")
+        self.assertEqual(set(points["anchors"]["top"]), {"text", "display"})
         self.request("coverage", "study", "--language", "unknown", "--json", status=2)

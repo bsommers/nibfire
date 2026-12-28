@@ -32,6 +32,31 @@ Moving one control changes the curve leading into or away from the anchor. It le
 
 Use Tab and Shift+Tab to move between controls, arrows to select list entries, and the numeric box for precise edits. A scalar handle such as a radius moves on one axis. A Bézier point moves on both axes. The canvas shows a sampled drawing. Always judge final spacing and shapes in the compiled proof.
 
+## Position combining marks
+
+Open a new extended project for this exercise. A positioning anchor tells the shaping engine where to join a combining mark to a letter or to another mark. Moving one leaves the outline unchanged. The original eight-letter pilot has no combining marks.
+
+1. Select **text**, glyph **x** and **anchor/top** under **Shared drawing**. The orange handle shows the generated position in the final glyph coordinate system. Drag it upward or increase Y by 20. Dragging respects **Snap**. Numeric entries accept whole design units between −4096 and 4096.
+2. Choose **Save** and review `/anchors/x/top`. A manual position fixes the same absolute X and Y in **both** cuts. Compare Text and Display after any change to weight, bearings or anchors.
+3. With the anchor still selected, choose **Build proof**. The proof shows the base and attached marks. Look at x́ for clearance. A precomposed letter such as é can bypass mark placement entirely.
+4. Select **acutecomb**. Its **anchor/_top** attaches the acute to a base. Its **anchor/top** holds a further mark above the acute. Build a proof with **anchor/top** selected to see a stack. For marks below a base, the corresponding names are **anchor/_bottom** and **anchor/bottom**.
+5. Return to **x**, select **anchor/top**, choose **Auto** and **Save**. This removes the override so each cut regenerates its own position from its outlines. **Reload** discards a draft. **Undo** and **Redo** also work for saved anchor edits.
+
+In `nibfire tui`, enter the following commands after opening an extended project. The first `anchor` lists the current coordinates and whether each is generated or manual. The edit shows the effect on both cuts before confirmation. Enter explicit integer coordinates in the terminal. The two proof samples use a combining acute after x.
+
+```text
+glyph x
+anchor
+anchor top 300 580
+y
+proof x x́
+display
+anchor
+proof x x́
+anchor top auto
+y
+```
+
 ## Reuse a drawing
 
 Try this in a scratch project. Select **H** as the target and **O** in the **Source glyph** list. Enter 650 for ΔX and 0 for ΔY. Choose **Add**. The existing H remains visible, with the linked O to its right. Inspect the preview and choose **Save**. The change lists the complete component array under `/components/H`. The result is one composite glyph, so typing H now draws both shapes. To remove the link, select its row and choose **Remove**, then save.
@@ -108,4 +133,4 @@ For a segment, the three indices select segment, point and axis. Axis 0 is X and
 * If you see no project, verify the workspace directory. For missing Tk or a headless machine use the terminal editor.
 * For a reproducible review, retain both build IDs and the source revision. See the [revision and undo guide](EDITING.md) for scripted changes.
 
-Developers can run `uv run --locked python -m unittest discover -s tests -p test_clients.py`. The desktop smoke test starts an isolated Xvfb session when Tkinter, xvfb-run and xauth are available. It checks a radius edit, cancellation, a snapped two-axis Bézier drag, undo, redo, component addition and removal.
+Developers can run `uv run --locked --extra qa python -m unittest discover -s tests -p test_clients.py`. The desktop smoke test starts an isolated Xvfb session when Tkinter, xvfb-run and xauth are available. It checks a radius edit, cancellation, a snapped two-axis Bézier drag, undo, redo, component addition and removal, anchor dragging and automatic placement restoration.

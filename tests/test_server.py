@@ -124,6 +124,14 @@ class StdioServerTests(unittest.TestCase):
             self.assertTrue(denied.is_error)
 
             base = {"project": "sample", "revision": revision}
+            study = await invoke("inspect_project", project="greek")
+            details = await invoke(
+                "inspect_source",
+                project="greek",
+                revision=study["revision"],
+                glyph_id="beta",
+            )
+            self.assertIn("display", details["anchors"]["top"])
             drawing = await invoke("inspect_source", **base, glyph_id="H")
             self.assertEqual(drawing["glyph"]["primitives"][2]["id"], "bridge")
             self.assertEqual(drawing["styles"]["display"]["stroke"]["stem_width"], 118)

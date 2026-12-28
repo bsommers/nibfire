@@ -10,6 +10,7 @@ from fontTools.ttLib import TTFont
 from nibfire import Workspace
 from nibfire.families import FAMILIES
 from nibfire.greek import CHARACTERS, LETTERS, extend
+from nibfire.quality import render
 
 
 class GreekTests(unittest.TestCase):
@@ -63,11 +64,28 @@ class GreekTests(unittest.TestCase):
                                         counts[letter], counts[base] + extra, letter
                                     )
 
-                        font = hb.Font(hb.Face(path.read_bytes()))
+                        binary_data = path.read_bytes()
+                        self.check_small_accents(binary_data)
+                        font = hb.Font(hb.Face(binary_data))
                         text = "Άνοιξη στην Αθήνα, ΐ ΰ καΐκι κόσμος"
                         ids = _shape(font, text)
                         self.assertNotIn(0, ids)
                         self.assertEqual(ids, _shape(font, normalize("NFD", text)))
+
+    def check_small_accents(self, data):
+        # Stress test the marks under monochrome thresholding without dithering.
+        for size in (14, 18):
+            for group in ("ΙΪΊ", "ΥΫΎ", "ιϊΐί", "υϋΰύ"):
+                seen = {}
+                for letter in group:
+                    image = render(data, letter, size)
+                    mask = image.point(lambda gray: 255 if gray < 128 else 0)
+                    bounds = mask.getbbox()
+                    self.assertIsNotNone(bounds, (letter, size))
+                    ink = mask.crop(bounds)
+                    key = (ink.size, ink.tobytes())
+                    self.assertNotIn(key, seen, (seen.get(key), letter, size))
+                    seen[key] = letter
 
 
 def _shape(font, sample):

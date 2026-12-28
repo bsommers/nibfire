@@ -178,3 +178,7 @@ A local process can still return sensitive data to a hosted assistant. Check the
 | Project missing or path denied | Check the workspace root and project ID. Keep paths inside the workspace and avoid symlinks escaping it. |
 | Timed out or unknown build ID | Check completed artifacts and diagnostics before retrying. Use a successful ID from the same workspace. |
 | Specimen shows fallback characters | Compare the requested code points with coverage and validation results. Try the uppercase proof string first. |
+
+## Inspect anchor placement
+
+On an extended project, call `inspect_source` with glyph ID `beta` and the current revision. The result includes `anchors.top.text` and `anchors.top.display`. An optional `override` records the shared position. Use `propose_change` with path `/anchors/beta/top` and value `[310,810]` or `null` to reset. Compare β followed by U+0301 in both cuts and leave approval to the local editor.

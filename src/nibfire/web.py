@@ -68,6 +68,7 @@ def _dispatch(workspace, request):
             "project": project,
             "styles": styles,
             "bridge": bridge,
+            "anchors": engine.anchor_positions(glyphs, styles),
             "coverage": characters,
             "profiles": [
                 coverage.report(characters, tag) for tag in coverage.languages()

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import source
+from . import marks, source
 from .characters import repertoire
 from .engine import make_ufo
 from .errors import ForgeError
@@ -86,6 +86,14 @@ def _target(path, glyphs, styles):
     if len(parts) == 2 and parts[0] in ("drawing", "components"):
         field = "primitives" if parts[0] == "drawing" else "components"
         return _whole_drawing(glyphs, parts[1], field)
+    if len(parts) == 3 and parts[0] == "anchors":
+        _, name, side = parts
+        record = next((g for g in glyphs["glyphs"] if g["id"] == name), None)
+        _check(
+            record is not None and side in marks.anchor_names(record),
+            "Unknown glyph or anchor",
+        )
+        return "glyphs", record, side
     if len(parts) == 2 and parts[0] == "kerning":
         return "glyphs", glyphs.get("kerning"), parts[1]
     if len(parts) == 3 and parts[0] in styles:
@@ -139,6 +147,22 @@ def _prepare(fd, project, revision, changes):
         target = key
         _check(path not in paths, "Duplicate path")
         paths.add(path)
+        if path.startswith("/anchors/"):
+            _check(
+                value is None or marks.valid_position(value),
+                "Expected [x, y] integers within -4096..4096 or null",
+            )
+            positions = row.setdefault("anchors", {})
+            old = positions.get(field)
+            _check(old != value, "Change must differ from current value")
+            if value is None:
+                del positions[field]
+                if not positions:
+                    del row["anchors"]
+            else:
+                positions[field] = value.copy()
+            diff.append({"path": path, "old": old, "value": positions.get(field)})
+            continue
         if path.startswith(("/drawing/", "/components/")):
             _check(isinstance(value, list), "Expected an array")
             # Normalize to ordinary JSON values and detach mutable caller data.

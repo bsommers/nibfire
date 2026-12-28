@@ -27,3 +27,7 @@ Choose **Display stem width**, enter 120 units and select **Review change**. Che
 | Unsupported sample | Use only characters listed under Coverage. The starter includes uppercase H O E N A R T S and space. |
 
 The desk serves its own HTML, CSS and JavaScript. It needs no remote services, model or external fonts. It has access to the selected workspace and uses the same local compiler as the CLI. Do not expose its port through a tunnel or use it for untrusted submissions.
+
+## Review an anchor
+
+In an extended project select **Shared attachment anchor**. Choose `beta` and `top`, then enter β́ in the proof text. The initial fields show the Text position. Compare both original positions in the hint before changing X or Y. **Review change** shows the shared override. Saving rebuilds both cuts. Use **Restore automatic placement** and review again to clear an override. The option is disabled when no override exists. See [manual positioning](SCRIPTS.md#adjust-an-attachment).

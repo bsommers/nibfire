@@ -89,6 +89,17 @@ class DeskTests(unittest.TestCase):
         profiles = {item["language"]: item for item in state["profiles"]}
         self.assertTrue(profiles["de"]["complete"])
         self.assertEqual(profiles["el"]["covered"], 69)
+        self.assertIn("text", state["anchors"]["beta"]["top"])
+        changes = [{"path": "/anchors/beta/top", "value": [321, 805]}]
+        self.request(
+            "apply",
+            project="study",
+            revision=state["revision"],
+            changes=changes,
+            confirm=True,
+        )
+        saved = self.request("inspect", project="study")
+        self.assertEqual(saved["anchors"]["beta"]["top"]["override"], [321, 805])
 
     def test_review_and_compare(self):
         self.connect()

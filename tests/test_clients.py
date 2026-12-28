@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from nibfire import ForgeError, Workspace, source
-from nibfire.clients import _CanvasPen, _render, _Session, tui
+from nibfire.clients import _anchor_sample, _CanvasPen, _render, _Session, tui
 from nibfire.engine import make_ufo
 
 
@@ -27,6 +27,14 @@ class ClientTests(unittest.TestCase):
         glyph, _, _ = _render(session, "display", "acutecomb", [])
         self.assertEqual(glyph.width, 0)
         self.assertEqual({a.name for a in glyph.anchors}, {"_top", "top"})
+        self.assertIn("x\u0301", _anchor_sample(session.records, "x", "top"))
+        self.assertEqual(_anchor_sample(session.records, "x", "bottom"), "x x\u0327")
+        self.assertIn(
+            "x\u0301\u0301", _anchor_sample(session.records, "acutecomb", "top")
+        )
+        self.assertNotIn(
+            "x\u0301\u0301", _anchor_sample(session.records, "acutecomb", "_top")
+        )
 
     def test_terminal_confirm_and_undo(self):
         output = io.StringIO()
@@ -157,6 +165,43 @@ class ClientTests(unittest.TestCase):
         record = _Session(self.root, self.workspace).records["H"]
         self.assertEqual(record["components"], [{"glyph": "O", "dx": 650, "dy": 0}])
 
+    def test_terminal_mark_anchors(self):
+        self.workspace.init("marks", extended=True)
+        commands = [
+            "open pilot",
+            "anchor",
+            "open marks",
+            "glyph acutecomb",
+            "anchor",
+            "anchor missing 10 20",
+            "anchor _top -4097 20",
+            "anchor _top 0 490",
+            "n",
+            "anchor _top -20 480",
+            "y",
+            "display",
+            "anchor",
+            "anchor _top auto",
+            "y",
+            "undo",
+            "y",
+            "quit",
+        ]
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=commands), redirect_stdout(output):
+            tui(self.root)
+        result = output.getvalue()
+        self.assertIn("No positioning anchors", result)
+        self.assertIn("Use anchor to list", result)
+        self.assertIn("between -4096 and 4096", result)
+        self.assertIn("_top -20 480 manual", result)
+        self.assertIn("/anchors/acutecomb/_top [-20, 480] → None", result)
+        session = _Session(self.root, self.workspace)
+        session.open("marks")
+        self.assertEqual(session.records["acutecomb"]["anchors"], {"_top": [-20, 480]})
+        session.redo()
+        self.assertNotIn("anchors", session.records["acutecomb"])
+
     def test_desktop_drag_and_confirm(self):
         """Run under xvfb-run when available. Never connect to the user's display."""
         import importlib.util
@@ -170,6 +215,7 @@ class ClientTests(unittest.TestCase):
             and importlib.util.find_spec("tkinter")
         ):
             self.skipTest("requires Tk, xvfb-run and xauth")
+        self.workspace.init("studio", extended=True)
         subprocess.run(
             [
                 "xvfb-run",
@@ -206,7 +252,7 @@ def _exercise_tk(root):
         def exercise():
             try:
                 widgets = list(children(window))
-                field, component, _, _, letter = (
+                field, component, project, _, letter = (
                     w for w in widgets if isinstance(w, ttk.Combobox)
                 )
                 for selector, name in ((letter, "O"), (field, "bowl/rx")):
@@ -283,6 +329,39 @@ def _exercise_tk(root):
                     save.invoke()
                     if session.records["S"].get("components"):
                         raise AssertionError("Component removal failed")
+                    for selector, key in (
+                        (project, "studio"),
+                        (letter, "x"),
+                        (field, "anchor/top"),
+                    ):
+                        if key not in selector["values"]:
+                            raise AssertionError(f"Missing choice {key}")
+                        selector.set(key)
+                        selector.event_generate("<<ComboboxSelected>>")
+                    initial = session.anchors("text", "x")["top"]
+                    x1, y1, x2, y2 = canvas.coords("handle")
+                    x, y = round((x1 + x2) / 2), round((y1 + y2) / 2)
+                    canvas.event_generate("<Motion>", x=x, y=y)
+                    canvas.event_generate("<ButtonPress-1>", x=x, y=y)
+                    canvas.event_generate("<B1-Motion>", x=x + 15, y=y - 15)
+                    canvas.event_generate("<ButtonRelease-1>", x=x + 15, y=y - 15)
+                    save.invoke()
+                    xy = session.records["x"]["anchors"]["top"]
+                    if (
+                        xy[0] <= initial[0]
+                        or xy[1] <= initial[1]
+                        or any(v % 10 for v in xy)
+                    ):
+                        raise AssertionError("Anchor drag did not snap in both axes")
+                    if session.anchors("display", "x")["top"] != xy:
+                        raise AssertionError("Override was not shared across styles")
+                    buttons["Auto"].invoke()
+                    save.invoke()
+                    if (
+                        session.anchors("text", "x")["top"] != initial
+                        or "anchors" in session.records["x"]
+                    ):
+                        raise AssertionError("Automatic placement was not restored")
             finally:
                 window.destroy()
 

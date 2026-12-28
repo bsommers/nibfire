@@ -194,7 +194,7 @@ def _vowel(letter, drawings, geometric):
             "Η": -181,
             "Ι": -115 if geometric else -239,
             "Ο": -127,
-            "Υ": -213,
+            "Υ": -213 if geometric else -258,
             "Ω": -121,
         }[base]
         parts.append(_path((x, 539), (x + 57, 692)))
@@ -203,10 +203,14 @@ def _vowel(letter, drawings, geometric):
     if "\u0308" in marks:
         y = 814 if base.isupper() else 599
         # Leave a clear channel for the tonos in the two double-marked vowels.
-        spread = 165 if len(marks) == 2 else 93
-        parts.extend((_dot(center - spread, y), _dot(center + spread, y)))
+        spread = 222 if len(marks) == 2 else 120
+        # At 14 px the 88-unit faceted dots can disappear in a binary proof.
+        # Keep full-width strokes above iota and upsilon in all four cuts.
+        parts.extend(
+            _path((x, y), (x, y + 112)) for x in (center - spread, center + spread)
+        )
     if "\u0301" in marks:
-        parts.append(_path((center - 26, 596), (center + 31, 747)))
+        parts.append(_path((center - 26, 596), (center + 44, 747)))
     return parts
 
 

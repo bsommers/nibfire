@@ -53,6 +53,18 @@ class Workspace:
         source.create(self.root, project, extended=extended, family=family)
         return self.inspect_project(project)
 
+    def anchors(self, project, glyph_id):
+        revision, document, styles = source.load(self.root, project)
+        if not isinstance(glyph_id, str) or not any(
+            g["id"] == glyph_id for g in document["glyphs"]
+        ):
+            raise ForgeError("NOT_FOUND", "Unknown glyph")
+        return {
+            "revision": revision,
+            "glyph": glyph_id,
+            "anchors": engine.anchor_positions(document, styles).get(glyph_id, {}),
+        }
+
     def inspect_project(self, project):
         revision, doc, styles = source.load(self.root, project)
         for recipe in styles.values():

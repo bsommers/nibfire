@@ -515,5 +515,63 @@
       "Latin and modern monotonic Greek profiles"
     ],
     "remaining": []
+  },
+  "M19": {
+    "objective": "Manual attachment anchors",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M18"
+    ],
+    "deliverables": [
+      "Manual attachment anchors"
+    ],
+    "acceptance": [
+      "AC-019"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "src/nibfire/marks.py",
+      "tests/test_anchor_edits.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Physical inspection and native Greek sign-off pending"
+    ],
+    "remaining": []
+  },
+  "M20": {
+    "objective": "Assess the v0.4 software candidate",
+    "scope": "Nibfire 0.4",
+    "dependencies": [
+      "M19"
+    ],
+    "deliverables": [
+      "Assess the v0.4 software candidate"
+    ],
+    "acceptance": [
+      "AC-020"
+    ],
+    "checks": [
+      "structure",
+      "documentation",
+      "product",
+      "fonts"
+    ],
+    "files": [
+      "docs/RELEASE-0.4.md",
+      "scripts/print_proof.py"
+    ],
+    "decisions": [],
+    "blockers": [],
+    "limitations": [
+      "Physical inspection and native Greek sign-off pending"
+    ],
+    "remaining": []
   }
 }

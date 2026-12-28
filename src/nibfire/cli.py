@@ -25,6 +25,7 @@ _EXIT_CODES = {
 
 _COMMANDS = {
     "families": "list available starter families",
+    "anchors": "inspect automatic and overridden glyph anchors",
     "coverage": "audit core letters by language",
     "init": "create a starter project without overwriting an existing one",
     "inspect": "show the source revision, styles and character coverage",
@@ -82,6 +83,8 @@ def _parse(argv):
         )
         if name == "families":
             continue
+        if name == "anchors":
+            command.add_argument("--glyph", required=True)
         if name == "coverage":
             command.add_argument("--language", choices=languages(), required=True)
         command.add_argument("project", help="project ID under projects/")
@@ -178,6 +181,8 @@ def _run(args):
             return workspace.init(project, extended=args.extended, family=args.family)
         if name == "coverage":
             return workspace.coverage(project, args.language)
+        if name == "anchors":
+            return workspace.anchors(project, args.glyph)
         if name == "inspect":
             return workspace.inspect_project(project)
         if name == "build":

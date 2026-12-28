@@ -11,6 +11,7 @@ from pathlib import Path
 
 import yaml
 
+from . import marks
 from .characters import extend, repertoire
 from .components import resolve
 from .errors import ForgeError
@@ -135,7 +136,8 @@ def _validate_glyphs(data):
     for record in records:
         _require(
             isinstance(record, dict)
-            and record.keys() - {"components"} == {"id", "unicode", "primitives"},
+            and record.keys() - {"components", "anchors"}
+            == {"id", "unicode", "primitives"},
             "Invalid glyph fields",
         )
         name, code, parts = record["id"], record["unicode"], record["primitives"]
@@ -147,6 +149,15 @@ def _validate_glyphs(data):
             (code is None or type(code) is int) and code == remaining[name],
             f"Expected Unicode scalar for {name}",
         )
+        if "anchors" in record:
+            overrides = record["anchors"]
+            _require(
+                isinstance(overrides, dict)
+                and bool(overrides)
+                and overrides.keys() <= marks.anchor_names(record)
+                and all(marks.valid_position(pos) for pos in overrides.values()),
+                f"Invalid anchor overrides for {name}",
+            )
         del remaining[name]
         _require(
             isinstance(parts, list)
@@ -167,6 +178,10 @@ def _validate_glyphs(data):
     _require(required.isdisjoint(remaining), "Missing pilot glyph")
     resolve(data)
     covered = {chr(r["unicode"]) for r in records if r["unicode"] is not None}
+    if any("anchors" in record for record in records):
+        _require(
+            not covered.isdisjoint(marks.CHARACTERS), "Anchors require combining marks"
+        )
     pairs = data.get("kerning", {})
     _require(
         isinstance(pairs, dict) and len(pairs) <= 1024, "Expected a kerning mapping"

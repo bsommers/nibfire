@@ -58,3 +58,7 @@ Expand strokes with terminals, apply bounded bevels and deterministic texture ke
 An immutable `output/<build_id>/manifest.json` lists schema, project, revision, style, code points, tool versions, options, timestamp policy, warnings and artifacts with relative paths, byte sizes and SHA-256 digests. Hash directory contents via a sorted list of relative paths and file digests. Never include the manifest in its own digest list. Individual cuts are independent. A comparison requires two successful builds of the same revision and records both IDs. A failed second cut cannot replace an accepted pair.
 
 See [packaging](PACKAGING.md) for the six required fields in `rights.json`. Rights bind to a revision and are included in the archive separately. Missing rights block distribution. Optional feature source `features.fea` enters the revision only once feature support ships. Reject unsupported files that claim to affect compilation.
+
+## Anchor overrides
+
+A glyph may carry a nonempty `anchors` object such as `{"top":[310,810]}`. Its keys must be attachment names available on that glyph. The loader rejects unknown names, fractions, booleans and coordinates outside ±4096. The compiler applies overrides to the named parent after component expansion and automatic anchor generation. Reset removes the key and removes the object when empty. The source revision includes overrides. See [editing](SCRIPTS.md#adjust-an-attachment).

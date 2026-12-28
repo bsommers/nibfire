@@ -37,3 +37,7 @@ AC-016 — All six Latin profiles complete in new extended projects, including b
 AC-017 — Check mark widths, OpenType attachment features, canonical composition and actual shaping positions.
 
 AC-018 — Inspect modern monotonic Greek mappings, distinguish final sigma, check punctuation and verify mixed-script proofs and language reports.
+
+AC-019 — Validate and reset base and mark coordinates across cuts. Check shaping offsets, stale edits, undo and redo, GUI input and the API adapters.
+
+AC-020 — Exercise accent distinctions, all four font builds and automated verification. Record the separate [candidate gates](RELEASE-0.4.md). A passing technical checklist does not authorize publication.

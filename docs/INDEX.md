@@ -2,6 +2,7 @@
 
 | Goal | Reading order |
 | --- | --- |
+| Review v0.4 | [Readiness](RELEASE-0.4.md) → [Print packet](PRINT.md) → [Reader protocol](GREEK-REVIEW.md) → [Polytonic study](POLYTONIC.md) |
 | Explore v0.4 | [Family studies](FAMILIES.md) → [Language coverage](COVERAGE.md) → [Greek and diacritics](SCRIPTS.md) |
 | Verify v0.3 | [Release notes](RELEASE-0.3.md) → [Quality checks](QUALITY.md) |
 | Understand the project | [Home](../README.md) → [Migration](MIGRATION.md) → [requirements](SPEC.md) → [research](RESEARCH.md) |

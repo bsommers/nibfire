@@ -53,9 +53,11 @@ def inspect_source(workspace, project, glyph_id, revision):
         for pair, amount in document.get("kerning", {}).items()
         if code is not None and chr(code) in pair
     }
+
     data = {
         "project": project,
         "revision": revision,
+        "anchors": engine.anchor_positions(document, styles).get(glyph_id, {}),
         "upm": document["upm"],
         "glyph": glyph,
         "styles": styles,

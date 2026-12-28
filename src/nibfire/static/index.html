@@ -42,9 +42,17 @@
       <label>Parameter<select id="parameter">
         <option value="display">Display stem width</option>
         <option value="text">Text stem width</option>
+        <option value="anchor">Shared attachment anchor</option>
         <option value="bridge">Shared H crossbar height</option>
       </select></label>
-      <label>Design units<input type="number" id="value" step="1"></label>
+      <div id="anchorFields" hidden>
+        <label>Glyph<select id="anchorGlyph"></select></label>
+        <label>Anchor<select id="anchorName"></select></label>
+        <label>X<input type="number" id="anchorX" step="1" min="-4096" max="4096"></label>
+        <label>Y<input type="number" id="anchorY" step="1" min="-4096" max="4096"></label>
+        <label><input type="checkbox" id="autoAnchor"> Restore automatic placement</label>
+      </div>
+      <label id="units">Design units<input type="number" id="value" step="1"></label>
       <p id="old" class="hint"></p>
       <button id="review" class="primary">Review change</button>
       <button id="undo">Undo</button><button id="redo">Redo</button>

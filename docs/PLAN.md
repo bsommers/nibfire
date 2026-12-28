@@ -52,3 +52,9 @@ M16 follows M15. Complete six Latin core-letter inventories in both families and
 M17 adds zero-width combining marks and generated attachment anchors. AC-017 requires inspecting shaped positions and comparing composed and decomposed input, including marks stacked above a base.
 
 M18 brings the Latin and mark work together with modern monotonic Greek in both families. AC-018 requires Greek letters and punctuation in compiled proofs, coverage through the public clients and clean checks on all four cuts. Run codex-harness verify. Block on missing mappings, misplaced marks or a failed font gate. Polytonic Greek and native reader approval remain separate work.
+
+## v0.4 release candidate
+
+M19 follows M18. Add shared manual anchor overrides with generated fallback, revision review and automatic reset. AC-019 requires a compiled position test and rejection of invalid coordinates.
+
+M20 checks candidate readiness. AC-020 covers the technical checklist, a reproducible print packet, accent regressions and the polytonic gap study. Run the harness, clean install, upgrade and rollback. Keep the stable tag on hold until the physical review and native reader sign-off are recorded independently of automated results.

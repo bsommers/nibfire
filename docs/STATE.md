@@ -1,6 +1,8 @@
 # Project state
 
-## v0.4 development
+## v0.4 release candidate
+
+See [release readiness](RELEASE-0.4.md). Anchor overrides and automatic reset work across the shared revision system. Physical legibility and native reader approval remain pending.
 
 The extended starter now contains 232 mappings. The seven [letter profiles](COVERAGE.md) pass on both families. Shaping tests cover precomposed and decomposed text, mark stacking and Greek punctuation in four cuts. See [Greek and diacritics](SCRIPTS.md) for the manual checks that remain.
 

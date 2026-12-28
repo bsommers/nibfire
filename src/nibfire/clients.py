@@ -8,7 +8,7 @@ import pathops
 import ufoLib2
 from fontTools.pens.basePen import BasePen
 
-from . import Workspace, marks, source
+from . import Workspace, engine, marks, source
 from .drawing import _expand, _noise, bearings, draw
 from .errors import ForgeError
 
@@ -101,6 +101,33 @@ def _component_edit(record, items):
     return [{"path": "/components/" + record["id"], "value": items}]
 
 
+def _anchor_edit(record, name, value):
+    if value is not None and not marks.valid_position(value):
+        raise ValueError("Use anchor coordinates between -4096 and 4096")
+    if record.get("anchors", {}).get(name) == value:
+        return []
+    return [{"path": f"/anchors/{record['id']}/{name}", "value": value}]
+
+
+def _anchor_sample(records, letter, name):
+    """Show attachment on a base and, for stacking anchors, on a mark."""
+    record = records[letter]
+    char = chr(record["unicode"]) if record["unicode"] is not None else "E"
+    if char in marks.CHARACTERS:
+        base = "x" if "x" in records else "H"
+        return f"{base} {base}{char}" + (
+            "" if name.startswith("_") else f" {base}{char}{char}"
+        )
+    samples = [
+        char + chr(item["unicode"])
+        for item in records.values()
+        if "_" + name in marks.anchor_names(item)
+    ]
+    if not samples:
+        raise ValueError(f"No matching combining marks for {name}")
+    return " ".join([char, *samples])
+
+
 def _component(items, command):
     result = list(items)
     if command.startswith("remove "):
@@ -121,6 +148,9 @@ def _render(session, style, letter, edits):
     for edit in edits:
         if edit["path"] == f"/components/{letter}":
             record["components"] = edit["value"]
+        elif edit["path"].startswith("/anchors/"):
+            # Positioning anchors move independently of the preview ink.
+            continue
         elif edit["path"] == f"/{style}/stroke/stem_width":
             recipe["stroke"]["stem_width"] = edit["value"]
         else:
@@ -181,6 +211,23 @@ class _Session:
         revision, self.document, styles = source.load(self.root, name)
         self.project, self.revision, self.styles = name, revision, styles
         self.records = {record["id"]: record for record in self.document["glyphs"]}
+        self._automatic = {}
+
+    def anchors(self, style, letter, *, automatic=False):
+        """Cache the generated positions per recipe until the next revision."""
+        if style not in self._automatic:
+            document = deepcopy(self.document)
+            for record in document["glyphs"]:
+                record.pop("anchors", None)
+            font = engine.make_ufo(document, self.styles[style])
+            self._automatic[style] = {
+                glyph.name: {a.name: [a.x, a.y] for a in glyph.anchors}
+                for glyph in font
+            }
+        positions = self._automatic[style][letter]
+        if automatic:
+            return positions
+        return positions | self.records[letter].get("anchors", {})
 
     def bridge(self):
         return next(
@@ -232,6 +279,7 @@ def tui(root: Path):
             "open PROJECT | text | display | stem WIDTH | bridge Y | proof [WORDS] | undo | reload | quit"
         )
         print("glyph ID | preview [FIELD VALUE] | set FIELD VALUE")
+        print("anchor | anchor NAME X Y | anchor NAME auto")
         print(
             "point PATH X Y | snap STEP | guide Y/off | component [GLYPH DX DY / remove N] | redo"
         )
@@ -271,12 +319,41 @@ def tui(root: Path):
                     ).items():
                         print(f"{key} = {row[index]}")
                     _terminal_preview(session, style, letter, [], guide)
-                elif cmd in ("preview", "set", "point", "component"):
+                elif cmd in ("preview", "set", "point", "component", "anchor"):
                     record = session.records[letter]
                     if not arg and cmd == "preview":
                         _terminal_preview(session, style, letter, [], guide)
                         continue
-                    if cmd == "component":
+                    if cmd == "anchor":
+                        anchors = session.anchors(style, letter)
+                        if not arg:
+                            for name, (x, y) in anchors.items():
+                                manual = name in record.get("anchors", {})
+                                print(name, x, y, "manual" if manual else "auto")
+                            if not anchors:
+                                print("No positioning anchors on this glyph")
+                            continue
+                        name, *parts = arg.split()
+                        if name not in anchors:
+                            raise ValueError("Use anchor to list available positions")
+                        if parts == ["auto"]:
+                            value = None
+                        elif len(parts) == 2:
+                            value = [int(n) for n in parts]
+                        else:
+                            raise ValueError("Use anchor NAME X Y or anchor NAME auto")
+                        edits = _anchor_edit(record, name, value)
+                        if not edits:
+                            print("No changes")
+                            continue
+                        for cut in session.styles:
+                            old = session.anchors(cut, letter)[name]
+                            new = (
+                                value
+                                or session.anchors(cut, letter, automatic=True)[name]
+                            )
+                            print(f"{cut} {name} {old} → {new}")
+                    elif cmd == "component":
                         items = record.get("components", [])
                         if not arg:
                             for number, item in enumerate(items, 1):
@@ -299,7 +376,8 @@ def tui(root: Path):
                     else:
                         key, value = arg.split()
                         edits = _changes(record, key, _snap(_number(value), interval))
-                    _terminal_preview(session, style, letter, edits, guide)
+                    if cmd != "anchor":
+                        _terminal_preview(session, style, letter, edits, guide)
                     if cmd != "preview" and edits:
                         proposal = workspace.propose_change(
                             session.project, session.revision, edits
@@ -554,6 +632,7 @@ def _desktop(window, session):
     drag, pending = {}, []
     busy = refreshing = dirty = False
     axis, scale = 0, 1
+    reset_position = None
 
     header = tk.Frame(window, bg="#081321", padx=18, pady=12)
     header.pack(fill="x")
@@ -638,9 +717,10 @@ def _desktop(window, session):
     picker.pack(fill="x", pady=(0, 5))
     selectors.append(picker)
     positions = line()
-    x_box = entry(positions, "X", coord[0], 9)
-    y_box = entry(positions, "Y", coord[1], 9)
-    entry(line(), "Style stem width", stem, 8)
+    x_box = entry(positions, "X", coord[0], 7)
+    y_box = entry(positions, "Y", coord[1], 7)
+    reset_button = ttk.Button(positions, text="Auto", command=lambda: reset_anchor())
+    stem_box = entry(line(), "Style stem width", stem, 8)
     section("02   CANVAS")
     view = line()
     ttk.Checkbutton(
@@ -683,7 +763,36 @@ def _desktop(window, session):
         button.pack(side="left", fill="x", expand=True, padx=2)
         component_buttons.append(button)
 
+    def anchor_name():
+        prefix, _, name = field.get().partition("/")
+        if prefix == "anchor" and name in marks.anchor_names(
+            session.records[letter.get()]
+        ):
+            return name
+        return None
+
+    def reset_anchor():
+        nonlocal refreshing, reset_position
+        name = anchor_name()
+        reset_position = session.anchors(style.get(), letter.get(), automatic=True)[
+            name
+        ]
+        refreshing = True
+        for var, value in zip(coord, reset_position, strict=True):
+            var.set(str(value))
+        refreshing = False
+        preview()
+
     def changes():
+        name = anchor_name()
+        if name:
+            xy = [int(var.get()) for var in coord]
+            current = session.anchors(style.get(), letter.get())[name]
+            if xy == reset_position:
+                xy = None
+            elif xy == current:
+                return []
+            return _anchor_edit(session.records[letter.get()], name, xy)
         paths = _pair(field.get())
         if len(paths) == 1:
             edits = _changes(
@@ -723,6 +832,11 @@ def _desktop(window, session):
             top = max(805, bounds.yMax + 30)
             bottom = min(-255, bounds.yMin - 30)
             span = glyph.width or (bounds.xMax - bounds.xMin)
+            name = anchor_name()
+            if name:
+                ax, ay = (int(var.get()) for var in coord)
+                top, bottom = max(top, ay + 65), min(bottom, ay - 65)
+                span = max(span, abs(2 * ax - glyph.width))
             scale = min(h / (top - bottom), w / (span + 230))
             baseline = (h + (top + bottom) * scale) / 2
             offset = (w - glyph.width * scale) / 2
@@ -739,7 +853,25 @@ def _desktop(window, session):
                     extra.get(),
                 )
             glyph.draw(_CanvasPen(canvas, scale, offset, baseline))
-            if show_points.get() and field.get():
+            if name:
+                x, y = offset + ax * scale, baseline - ay * scale
+                canvas.create_line(x, y, x, baseline, fill="#ab592c", dash=(4, 4))
+                canvas.create_oval(
+                    x - 8,
+                    y - 8,
+                    x + 8,
+                    y + 8,
+                    fill="#ef7736",
+                    outline="#163437",
+                    width=2,
+                    tags="handle",
+                )
+                override = (
+                    edits[0]["value"] if edits else record.get("anchors", {}).get(name)
+                )
+                mode = "auto" if override is None else "manual"
+                canvas.create_text(x, y - 19, text=f"{name} · {mode}", fill="#163437")
+            elif show_points.get() and field.get():
                 ox, oy = _origin(record, recipe)
                 if glyph.width == 0:
                     ox += glyph.getBounds().xMin - bearings(record, recipe)[0]
@@ -769,7 +901,11 @@ def _desktop(window, session):
             metrics.set(f"{letter.get()}   /   {glyph.width} advance   /   1000 UPM")
             status.set(
                 f"{'Unsaved draft' if dirty else 'Saved'}    {session.revision[:12]}    ·    "
-                "Drag a node or edit its coordinates. Save to review."
+                + (
+                    "Drag the anchor or enter X and Y. Save for both cuts."
+                    if name
+                    else "Drag a node or edit its coordinates. Save to review."
+                )
             )
         except (ValueError, ForgeError) as exc:
             status.set(str(exc))
@@ -777,16 +913,25 @@ def _desktop(window, session):
             selector.state(["disabled" if dirty else "!disabled"])
 
     def select(key):
-        nonlocal refreshing, axis
+        nonlocal refreshing, axis, reset_position
         refreshing = True
+        reset_position = None
         field.set(key)
         record = session.records[letter.get()]
-        selected = _pair(key)
-        axis = _handle(record, key)[2] if key else 0
-        values = ["", ""]
-        for i, path in enumerate(selected):
-            row, index = _coordinates(record)[path]
-            values[i if len(selected) == 2 else axis] = str(row[index])
+        name = anchor_name()
+        for widget in (stem_box, *component_buttons):
+            widget.state(["disabled" if name else "!disabled"])
+        if name:
+            reset_button.pack(side="left")
+            values = [str(n) for n in session.anchors(style.get(), letter.get())[name]]
+        else:
+            reset_button.pack_forget()
+            selected = _pair(key)
+            axis = _handle(record, key)[2] if key else 0
+            values = ["", ""]
+            for i, path in enumerate(selected):
+                row, index = _coordinates(record)[path]
+                values[i if len(selected) == 2 else axis] = str(row[index])
         for var, value, widget in zip(coord, values, (x_box, y_box), strict=True):
             var.set(value)
             widget.state(["!disabled" if value else "disabled"])
@@ -794,7 +939,7 @@ def _desktop(window, session):
         preview()
 
     def begin(event):
-        if busy or not show_points.get():
+        if busy or (not show_points.get() and not anchor_name()):
             return
         tags = canvas.gettags("current")
         if "anchor" in tags or "control" in tags:
@@ -874,8 +1019,11 @@ def _desktop(window, session):
         record = session.records[letter.get()]
         pending[:] = record.get("components", [])
         show_refs()
-        options = _coordinates(record)
-        picker.configure(values=list(options))
+        options = list(_coordinates(record))
+        options.extend(
+            f"anchor/{name}" for name in session.anchors(style.get(), letter.get())
+        )
+        picker.configure(values=options)
         key = field.get()
         if key not in options:
             key = "bridge/y" if "bridge/y" in options else next(iter(options), "")
@@ -917,7 +1065,13 @@ def _desktop(window, session):
                 if changes():
                     status.set("Save or reload before proofing")
                     return
-                status.set("Building HERO STONE…")
+                name = anchor_name()
+                sample = (
+                    _anchor_sample(session.records, letter.get(), name)
+                    if name
+                    else "HERO STONE"
+                )
+                status.set(f"Building {sample}…")
                 busy = True
                 controls = [
                     *selectors,
@@ -925,10 +1079,11 @@ def _desktop(window, session):
                     *entries,
                     *component_buttons,
                     comp_picker,
+                    reset_button,
                 ]
                 for control in controls:
                     control.state(["disabled"])
-                task = pool.submit(session.proof, style.get(), "HERO STONE")
+                task = pool.submit(session.proof, style.get(), sample)
 
                 def finish():
                     nonlocal busy

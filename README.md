@@ -9,7 +9,9 @@
 
 [Quick start](#quick-start) · [Designer guide](docs/USER-GUIDE.md) · [Python](docs/API.md) · [MCP setup](docs/MCP.md) · [All documentation](docs/INDEX.md)
 
-## Two reference families · v0.4 development
+## Two reference families · v0.4 release candidate
+
+[Readiness report](docs/RELEASE-0.4.md) · [Greek print proof](docs/assets/greek-proof.pdf) · [Edit anchors](docs/SCRIPTS.md#adjust-an-attachment) · [Polytonic research](docs/POLYTONIC.md)
 
 **Rillmark** pairs circular bowls with low crossbars. **Mythic Uncial** keeps its flared terminals and carved Display cut. [Compare the families](docs/FAMILIES.md) or [audit Latin and Greek letter profiles](docs/COVERAGE.md).
 
