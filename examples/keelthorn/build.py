@@ -1,8 +1,11 @@
 """Build Keelthorn from editable stave paths. Run in the Nibfire environment."""
 
 from io import BytesIO
+from math import hypot
 from pathlib import Path
+from random import Random
 from string import ascii_uppercase
+from unicodedata import normalize
 
 import pathops
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
@@ -165,11 +168,161 @@ for ch in "“”":
     SIGNS[ch] = SIGNS['"']
 
 
-def trace(coords, weight):
+# stem, cross-stroke, skeleton width, margin, OS/2 weight
+CUTS = {
+    "Regular": (99, 73, 1.0, 45, 400),
+    "Iron": (166, 116, 1.18, 35, 800),
+    "Elder": (66, 59, 0.86, 58, 300),
+    "Storm": (122, 86, 1.04, 43, 600),
+}
+
+# Iron's squared shoulders leave more room for the counters at heavy weight.
+IRON_O = (0, 96, 0, 604, 121, 700, 321, 700, 442, 604, 442, 96, 321, 0, 121, 0, 0, 96)
+IRON_P = (0, 669, 310, 669, 427, 568, 427, 426, 312, 317, 0, 317)
+IRON = {
+    "A": [(0, 0, 0, 537, 147, 692, 294, 692, 441, 537, 441, 0), (0, 246, 441, 312)],
+    "B": [
+        STAFF,
+        (
+            0,
+            665,
+            302,
+            665,
+            416,
+            560,
+            416,
+            453,
+            297,
+            348,
+            434,
+            243,
+            434,
+            136,
+            308,
+            35,
+            0,
+            35,
+        ),
+        (0, 348, 297, 348),
+    ],
+    "C": [
+        (
+            441,
+            525,
+            441,
+            604,
+            321,
+            700,
+            121,
+            700,
+            0,
+            604,
+            0,
+            96,
+            121,
+            0,
+            321,
+            0,
+            441,
+            96,
+            441,
+            175,
+        )
+    ],
+    "D": [STAFF, (0, 666, 252, 666, 430, 498, 430, 202, 252, 34, 0, 34)],
+    "E": [STAFF, (0, 622, 420, 675), (0, 316, 321, 358), (0, 25, 420, 78)],
+    "F": [STAFF, (0, 622, 420, 675), (0, 316, 321, 358)],
+    "G": [
+        (
+            435,
+            564,
+            318,
+            700,
+            121,
+            700,
+            0,
+            604,
+            0,
+            96,
+            121,
+            0,
+            321,
+            0,
+            441,
+            96,
+            441,
+            314,
+            209,
+            314,
+        )
+    ],
+    "H": [STAFF, (455, 0, 455, 700), (0, 291, 455, 409)],
+    "I": [STAFF, (-138, 666, 138, 666), (-138, 34, 138, 34)],
+    "K": [STAFF, (458, 700, 0, 282), (150, 417, 460, 0)],
+    "M": [STAFF, (0, 662, 266, 387, 532, 662), (532, 0, 532, 700)],
+    "O": [IRON_O],
+    "P": [STAFF, IRON_P],
+    "Q": [IRON_O, (246, 227, 481, -63)],
+    "R": [STAFF, IRON_P, (212, 317, 458, 0)],
+    "S": [
+        (
+            431,
+            534,
+            293,
+            683,
+            107,
+            683,
+            0,
+            560,
+            0,
+            496,
+            424,
+            214,
+            424,
+            140,
+            313,
+            17,
+            131,
+            17,
+            -7,
+            166,
+        )
+    ],
+    "T": [(0, 539, 0, 645, 493, 645, 493, 539), (247, 0, 247, 645)],
+    "U": [(0, 700, 0, 96, 121, 0, 321, 0, 442, 96, 442, 700)],
+    "V": [(0, 700, 0, 393, 220, 37, 440, 393, 440, 700)],
+    "Y": [(0, 700, 0, 526, 225, 316, 450, 526, 450, 700), (225, 0, 225, 316)],
+    "Ø": [IRON_O, (-10, -30, 452, 730)],
+    "0": [IRON_O, (0, 121, 442, 579)],
+}
+ELDER = {
+    "A": [(0, 0, 205, 706, 410, 0), (78, 266, 332, 266)],
+    "C": [(406, 700, 0, 350, 406, 0)],
+    "D": [STAFF, (0, 700, 430, 350, 0, 0)],
+    "H": [STAFF, (410, 0, 410, 700), (0, 506, 410, 194)],
+    "I": [STAFF],
+    "M": [STAFF, (0, 700, 466, 224), (466, 700, 0, 224), (466, 0, 466, 700)],
+    "O": [(0, 350, 236, 700, 472, 350, 236, 0, 0, 350)],
+    "S": [(387, 700, 0, 399, 387, 301, 0, 0)],
+    "U": [(0, 700, 0, 0, 404, 210, 404, 700)],
+}
+
+
+def skeleton(char, cut):
+    base = normalize("NFD", char)[0]
+    variants = {"Iron": IRON, "Elder": ELDER}.get(cut, {})
+    if base in variants:
+        return variants[base] + LETTERS[char][len(LETTERS[base]) :]
+    return LETTERS[char] if char in LETTERS else SIGNS[char]
+
+
+def trace(coords, weight, cut, stretch):
     points = list(zip(coords[::2], coords[1::2], strict=True))
+    points = [(x * stretch, y) for x, y in points]
     x, y = points[0]
     if len(points) == 1:
-        points = [(x - 53, y), (x, y + 68), (x + 53, y), (x, y - 68)]
+        radius = {"Iron": 65, "Elder": 41}.get(cut, 53)
+        points = [(x - radius, y), (x, y + 68), (x + radius, y), (x, y - 68)]
     elif len(points) == 2 and x == points[1][0]:
         low, high = sorted((y, points[1][1]))
         r = weight / 2
@@ -179,6 +332,20 @@ def trace(coords, weight):
             (x + r, high - 25),
             (x - r, high + 27),
         ]
+        if cut == "Iron":
+            # Flared hammer ends with a small clipped corner.
+            points = [
+                (x - r, low + 86),
+                (x - r - 19, low + 14),
+                (x - r + 7, low - 17),
+                (x + r + 19, low - 17),
+                (x + r, low + 86),
+                (x + r, high - 86),
+                (x + r + 19, high - 14),
+                (x + r - 7, high + 17),
+                (x - r - 19, high + 17),
+                (x - r, high - 86),
+            ]
     else:
         path = pathops.Path()
         path.moveTo(x, y)
@@ -196,37 +363,104 @@ def trace(coords, weight):
     return path
 
 
-def draw(char):
+def weather(ink, char):
+    """Incise short triangular chips along the longer edges of Storm."""
+    rng = Random(ord(char))
+    for contour in list(ink.contours):
+        pts = list(contour.points)
+        for (x, y), (u, v) in zip(pts, pts[1:] + pts[:1], strict=True):
+            dx, dy = u - x, v - y
+            length = hypot(dx, dy)
+            if length < 165 or rng.random() < 0.24:
+                continue
+            dx, dy = dx / length, dy / length
+            t = rng.uniform(0.28, 0.72) * length
+            a, b = x + t * dx, y + t * dy
+            chip = pathops.Path()
+            chip.moveTo(a - 17 * dx, b - 17 * dy)
+            chip.lineTo(a + 31 * dx - 34 * dy, b + 31 * dy + 34 * dx)
+            chip.lineTo(a + 12 * dx, b + 12 * dy)
+            chip.lineTo(a + 31 * dx + 34 * dy, b + 31 * dy - 34 * dx)
+            chip.close()
+            ink = pathops.op(ink, chip, pathops.PathOp.DIFFERENCE)
+    return ink
+
+
+class GridPen(TTGlyphPen):
+    """Merge vertices that fall on the same TrueType grid point."""
+
+    def moveTo(self, pt):
+        super().moveTo(tuple(map(round, pt)))
+
+    def lineTo(self, pt):
+        point = tuple(map(round, pt))
+        if point != self.points[-1]:
+            super().lineTo(point)
+
+
+def draw(char, cut, runic, ornaments):
+    stem, bar, stretch, bearing, _ = CUTS[cut]
+    pen = GridPen(None)
+    if char in ornaments.ORNAMENTS:
+        ink, advance = ornaments.draw(char, cut)
+        ink.draw(pen)
+        return pen.glyph(), (advance, round(ink.bounds[0]))
     small = char.islower()
+    rune = char in runic
     ink = pathops.Path()
-    for line in (LETTERS | SIGNS)[char.upper()]:
+    paths = runic[char] if rune else skeleton(char.upper(), cut)
+    if rune:
+        stem = min(stem, 117)
+        bar = stem
+    if char in SIGNS:
+        stem = min(stem, 109)
+        bar = min(bar, 83)
+        stretch = 1
+    for line in paths:
         width = (
-            73
+            bar
             if len(line) == 4 and line[0] != line[2] and abs(line[1] - line[3]) < 210
-            else 99
+            else stem
         )
-        if max(line[1::2]) > 790:
+        if max(line[1::2]) > 790 and not rune:
             width = 51
-        ink = pathops.op(
-            ink, trace(line, width + (8 if small else 0)), pathops.PathOp.UNION
-        )
+        elif small:
+            width += 8 if cut != "Iron" else 0
+        if char.upper() in "0689ÆØ" and cut == "Iron":
+            width = min(width, 126)
+        ink = pathops.op(ink, trace(line, width, cut, stretch), pathops.PathOp.UNION)
+    if cut == "Storm":
+        ink = weather(ink, char)
     scale = 0.78 if small else 1
     left, _, right, _ = ink.bounds
-    margin = 31 if char.upper() in "TVXY" else 45
+    margin = bearing - 14 if char.upper() in "TVXY" else bearing
+    advance = round((right - left) * scale + 2 * margin)
     if char in "+=<>":
         margin = round((560 - (right - left)) / 2)
-    pen = TTGlyphPen(None)
+        advance = 560
     ink.transform(scaleX=scale, scaleY=scale, translateX=margin - scale * left).draw(
         pen
     )
-    return pen.glyph(), (round((right - left) * scale + 2 * margin), margin)
+    return pen.glyph(), (advance, margin)
 
 
-def build():
+def build(cut):
+    import ornaments
+    from runes import RUNES
+
     OUT.mkdir(parents=True, exist_ok=True)
     glyphs, metrics = {}, {}
-    chars = list(LETTERS) + list(SIGNS) + [c.lower() for c in LETTERS if c.isalpha()]
+    chars = (
+        list(LETTERS)
+        + list(SIGNS)
+        + [c.lower() for c in LETTERS if c.isalpha()]
+        + list(RUNES)
+        + list(ornaments.ORNAMENTS)
+    )
     cmap = {ord(c): glyph_name(c) for c in chars}
+    assert len(cmap) == len(chars) == len(set(cmap.values()))
+    family = "Keelthorn" if cut == "Regular" else "Keelthorn " + cut
+    ps = "Keelthorn-" + cut
     missing = TTGlyphPen(None)
     for points in [
         [(50, 0), (50, 700), (480, 700), (480, 0)],
@@ -242,9 +476,9 @@ def build():
         glyphs[name] = TTGlyphPen(None).glyph()
         metrics[name] = (280, 0)
     for char in chars:
-        glyphs[glyph_name(char)], metrics[glyph_name(char)] = draw(char)
-        if char in "+=<>":
-            metrics[glyph_name(char)] = (560, metrics[glyph_name(char)][1])
+        glyphs[glyph_name(char)], metrics[glyph_name(char)] = draw(
+            char, cut, RUNES, ornaments
+        )
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(list(glyphs))
     fb.setupCharacterMap(cmap)
@@ -254,12 +488,14 @@ def build():
     license_text = (HERE / "OFL.txt").read_text()
     fb.setupNameTable(
         {
-            "familyName": "Keelthorn",
+            "familyName": family,
+            "typographicFamily": "Keelthorn",
+            "typographicSubfamily": cut,
             "styleName": "Regular",
-            "psName": "Keelthorn-Regular",
-            "fullName": "Keelthorn Regular",
-            "version": "Version 0.100",
-            "uniqueFontIdentifier": "0.100;NONE;Keelthorn-Regular",
+            "psName": ps,
+            "fullName": "Keelthorn " + cut,
+            "version": "Version 0.200",
+            "uniqueFontIdentifier": "0.200;NONE;" + ps,
             "copyright": license_text.splitlines()[0],
             "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
             "licenseInfoURL": "https://openfontlicense.org",
@@ -276,6 +512,7 @@ def build():
         sCapHeight=700,
         sxHeight=546,
         fsSelection=192,
+        usWeightClass=CUTS[cut][-1],
         fsType=0,
     )
     fb.font["OS/2"].recalcCodePageRanges(fb.font)
@@ -287,7 +524,7 @@ def build():
     )
     fb.font["prep"] = prep
     fb.font["maxp"].maxStackElements = 1
-    fb.setupHead(created=3029529600, modified=3029529600, fontRevision=0.1)
+    fb.setupHead(created=3029529600, modified=3029529600, fontRevision=0.2)
     fb.font.recalcTimestamp = False
     pairs = "AV VA AT TA AY YA AW WA LT LV LY RT RV KO TO VO YO TY PA FA"
     rules = []
@@ -302,7 +539,7 @@ def build():
     addOpenTypeFeaturesFromString(
         fb.font, "feature kern { " + " ".join(rules) + " } kern;"
     )
-    target = OUT / "Keelthorn-Regular.ttf"
+    target = OUT / (ps + ".ttf")
     fb.save(target)
     web = target.with_suffix(".woff2")
     woff2.compress(target, web)
@@ -311,10 +548,11 @@ def build():
         with TTFont(file) as font:
             font.flavor = None
             font.save(data)
-        check_binary(data.getvalue(), "Keelthorn", cmap)
-    render(target.read_bytes(), ascii_uppercase, 58).save(OUT / "alphabet.png")
+        check_binary(data.getvalue(), family, cmap)
+    render(target.read_bytes(), ascii_uppercase, 58).save(OUT / (ps + "-alphabet.png"))
     print(len(cmap), "mappings", len(rules), "pairs")
 
 
 if __name__ == "__main__":
-    build()
+    for cut in CUTS:
+        build(cut)

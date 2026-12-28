@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keelthorn • Inscription desk</title>
+<style>
+{{FACES}}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cut:KIron;--size:72px;--gold:#ffb46d;--muted:#9acbcc}
+body{margin:0 auto;max-width:1040px;padding:24px;background:#0e1b20;color:#ffe7bc;font:16px/1.55 system-ui}
+header,.bar,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;margin:12px 0 22px}
+h1{font:38px KIron;margin:0}h2,small,summary{font:14px/1.6 monospace;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}
+button,select{font:inherit;color:inherit;background:#1b3036;border:1px solid #365059;border-radius:6px;padding:.48em .8em;cursor:pointer}
+button:hover,button:focus,select:focus{border-color:var(--gold)}
+[aria-pressed=true]{background:var(--gold);color:#1c1410}
+.panel{margin:18px 0;padding:20px 12px;background:radial-gradient(ellipse,#49271d,#181311);border:1px solid #905938;border-radius:9px}
+#braid{font:clamp(26px,10vw,95px)/1.2 var(--cut);color:var(--gold);text-align:center;white-space:nowrap}
+textarea{display:block;resize:vertical;min-height:180px;width:100%;background:transparent;color:inherit;border:0;text-align:center;padding:10px 0;font:var(--size)/1.35 var(--cut);overflow-wrap:anywhere}
+input{accent-color:var(--gold);width:130px}
+#keys{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
+#keys button{font:36px/1.35 var(--cut);padding:6px 9px;min-width:55px}
+#keys small{display:block;font:11px monospace;letter-spacing:0;color:var(--muted)}
+#status{margin-left:auto;color:var(--muted);font:14px monospace}
+details{margin-top:30px;border-top:1px solid #365059;padding-top:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer}
+@media(max-width:560px){body{padding:12px}h1{font-size:29px}button,select{font-size:14px}.panel{padding:12px 6px}}
+</style>
+<header><h1>KEELTHORN</h1><small>Nibfire / Inscription desk</small></header>
+<nav aria-label="Cut"><button>Regular</button><button aria-pressed="true">Iron</button><button>Elder</button><button>Storm</button>
+<label>Size <input id="size" type="range" min="20" max="124" value="72"></label></nav>
+<section class="panel">
+<div id="braid" aria-hidden="true">{{BRAID}}</div>
+<textarea id="text" spellcheck="false" rows="2" aria-label="Your inscription">NORTH SEA
+{{LONG}}</textarea>
+</section>
+<div class="bar"><button id="copy">Copy text</button><button id="clear">Clear</button><button id="trim">Hide border</button><output id="status"></output></div>
+<h2>Choose a row · click a glyph to insert it</h2>
+<div class="bar"><select id="row" aria-label="Character row"><option>Elder Futhark</option><option selected>Younger · long-branch</option><option>Younger · short-twig</option><option>Runic punctuation</option><option>Ornaments · private use</option><option>Nordic Latin</option></select>
+<button id="insert">Insert row</button><button id="border">Insert braid</button></div>
+<div id="keys"></div>
+<p>Rune keys insert Unicode characters. The letters you type stay Latin. The decorative keys use Keelthorn’s private-use slots. Apply Keelthorn in the destination app to retain their designs.</p>
+<details><summary>Font license · SIL OFL 1.1</summary><pre>{{LICENSE}}</pre></details>
+<script>
+const $ = id => document.getElementById(id);
+const rows=["{{ELDER}}","{{LONG}}","{{SHORT}}","{{MARKS}}","{{ART}}","ÁÄÅÆÉÍÐÓÖØÚÜÝÞáäåæéíðóöøúüýþ"];
+const allowed=new Set(rows.join("")+"·–—‘’“”…\n\u00a0");
+const text=$("text");
+const message=t=>$("status").textContent=t;
+function audit(){
+  const missing=[...new Set([...text.value].filter(c=>!allowed.has(c)&&(c<" "||c>"~")))];
+  message(missing.length?"Outside this font · "+missing.join(" "):[...text.value].length+" characters");
+}
+function add(s){
+  text.setRangeText(s,text.selectionStart,text.selectionEnd,"end");
+  text.focus();audit();
+}
+function show(){
+  $("keys").replaceChildren();
+  for(const c of rows[$("row").selectedIndex]){
+    const b=document.createElement("button"),code=document.createElement("small");
+    code.textContent="U+"+c.codePointAt(0).toString(16).toUpperCase();
+    b.textContent=c;b.append(code);b.onclick=()=>add(c);$("keys").append(b);
+  }
+}
+for(const b of document.querySelectorAll("nav button")){
+  b.onclick=()=>{
+    for(const item of document.querySelectorAll("nav button")) item.setAttribute("aria-pressed",String(b===item));
+    document.documentElement.style.setProperty("--cut","K"+b.textContent);
+  };
+}
+$("size").oninput=()=>document.documentElement.style.setProperty("--size",$("size").value+"px");
+$("row").onchange=show;
+$("insert").onclick=()=>add(rows[$("row").selectedIndex]);
+$("border").onclick=()=>add("{{BRAID}}");
+$("trim").onclick=()=>{const h=$("braid").hidden=!$("braid").hidden;$("trim").textContent=h?"Show border":"Hide border"};
+$("clear").onclick=()=>{text.value="";text.focus();audit()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(text.value);message("Copied")}catch{text.select();message("Use Ctrl+C or ⌘C")}};
+text.oninput=audit;
+text.setSelectionRange(text.value.length,text.value.length);
+if(innerWidth<560){$("size").value=35;$("size").oninput()}
+show();audit();
+</script>
+</html>

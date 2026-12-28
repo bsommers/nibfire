@@ -2,7 +2,6 @@
 
 from pathlib import Path
 from subprocess import run
-from zipfile import ZIP_DEFLATED, ZipFile
 
 import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -73,15 +72,3 @@ items.append("</svg>")
 svg = folder / "Keelthorn.svg"
 svg.write_text("\n".join(items))
 run(["inkscape", str(svg), "-o", str(svg.with_suffix(".png"))], check=True)
-
-with ZipFile(folder / "Keelthorn.zip", "w", ZIP_DEFLATED) as archive:
-    for item in (
-        ttf,
-        ttf.with_suffix(".woff2"),
-        svg,
-        svg.with_suffix(".png"),
-        Path("LICENSE"),
-    ):
-        archive.write(item, item.name)
-    for name in ("build.py", "specimen.py", "OFL.txt", "README.md"):
-        archive.write(Path(__file__).with_name(name), name)

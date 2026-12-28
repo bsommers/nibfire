@@ -43,6 +43,12 @@ Mythic Uncial has 120 kerning pairs. Compare the space below the T with the spac
 
 [What’s new in v0.3.0](docs/RELEASE-0.3.md) · [Run a visual regression check](docs/QUALITY.md)
 
+## Keelthorn · experimental display family
+
+[Explore the four cuts](examples/keelthorn/README.md), [copy a Unicode rune row](examples/keelthorn/RUNES.md) or [compose a braid border](examples/keelthorn/ORNAMENTS.md). This standalone study includes an offline type tester and a reproducible build.
+
+![Keelthorn Iron, Regular, Elder and Storm with Elder and Younger Futhark](examples/keelthorn/Keelthorn-Family.png)
+
 ## Quick start
 
 Use a trusted local POSIX workspace. The tested setup is Linux with Python 3.13 and [uv](https://docs.astral.sh/uv/). The desktop editor also needs Tk and a display.
