@@ -28,3 +28,10 @@ Copyright 2026 The Keelthorn Project Authors (https://github.com/bsommers/nibfir
 The Keelthorn example drawings, runic forms, ornaments, spacing data and
 generated fonts use the SIL Open Font License, Version 1.1. See
 examples/keelthorn/OFL.txt. No Reserved Font Names are declared.
+
+Torc Mono
+The standalone examples/torc generator uses locally supplied DejaVu Sans
+Mono 2.37. Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
+Bitstream Vera is a trademark of Bitstream, Inc. DejaVu changes are in
+the public domain. Torc Mono modifications © 2026 Nibfire contributors.
+The generated fonts retain the upstream license in LICENSE-DejaVu.txt.

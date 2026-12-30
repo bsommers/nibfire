@@ -1,5 +1,9 @@
 # Project state
 
+## Torc Mono terminal study
+
+[Torc Mono](../examples/torc/README.md) derives two fixed-width faces from DejaVu Sans Mono 2.37 under its upstream license. Local tests checked shaping, grid coverage and raster differences at 12–20 px. An isolated xterm session at 13 pt showed aligned borders, Braille, status symbols and both weights. Review other terminal renderers and font rights before distribution.
+
 ## v0.4 release candidate
 
 See [release readiness](RELEASE-0.4.md). Anchor overrides and automatic reset work across the shared revision system. Physical legibility and native reader approval remain pending.

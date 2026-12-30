@@ -43,6 +43,12 @@ Mythic Uncial has 120 kerning pairs. Compare the space below the T with the spac
 
 [What’s new in v0.3.0](docs/RELEASE-0.3.md) · [Run a visual regression check](docs/QUALITY.md)
 
+## Torc Mono · Celtic terminal family
+
+[Build and use Torc Mono](examples/torc/README.md) in Regular and Bold with box drawing, Braille plots, Powerline separators and a woven knot.
+
+![Torc Mono terminal specimen](examples/torc/TorcMono.png)
+
 ## Keelthorn · experimental display family
 
 [Explore the four cuts](examples/keelthorn/README.md), [copy a Unicode rune row](examples/keelthorn/RUNES.md) or [compose a braid border](examples/keelthorn/ORNAMENTS.md). This standalone study includes an offline type tester and a reproducible build.
