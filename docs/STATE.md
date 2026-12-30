@@ -4,6 +4,10 @@
 
 [Torc Mono](../examples/torc/README.md) derives two fixed-width faces from DejaVu Sans Mono 2.37 under its upstream license. Local tests checked shaping, grid coverage and raster differences at 12–20 px. An isolated xterm session at 13 pt showed aligned borders, Braille, status symbols and both weights. Review other terminal renderers and font rights before distribution.
 
+The executable torc-demo and torc-glyphs scripts exercise the status symbols and display the generated character maps. The glyph browser needs the built fonts and project environment.
+
+The bare xterm command fell back to DejaVu Sans Mono on a system without Torc installed. The torc-xterm launcher checks both local faces before startup. An Xvfb capture showed all twelve private symbols at 14 pt.
+
 ## Keelthorn standalone study
 
 [Keelthorn](../examples/keelthorn/README.md) has four cuts and an offline sampler. Fixed ZIP timestamps and permissions keep local file metadata out of the kit. Two local builds including Inkscape produced identical archives. All eight extracted font checksums passed. Regression coverage includes embedded web fonts, license files and rejection of a mislabeled cut. Next, review the sampler in a browser before distribution.

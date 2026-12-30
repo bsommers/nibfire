@@ -19,6 +19,13 @@ printf '\uE100  \uE0A0 main  \uE102 ~/torc  \uE101  0O 1Il|  []{}  != =>\n'
 printf '╭────────────╮\n│ ⣀⣤⣶⣿ ░▒▓█ ✓│\n╰────────────╯\n'
 ```
 
+## Terminal demos
+
+From the checkout, run `./scripts/torc-xterm --demo` to open a shell showing the icons. Use `./scripts/torc-xterm` for a plain shell. The launcher checks both local faces with Fontconfig and uses them only for that xterm window. Without an installation, a bare `xterm -fa "Torc Mono"` can silently load a fallback font with different private symbols.
+
+
+From the Nibfire checkout, run `./scripts/torc-demo` for all samples or append `icons`, `tui` or `powerline` for one. After building the fonts, run `./scripts/torc-glyphs` or `./scripts/torc-glyphs bold` to browse each face. With less, use Space to advance, b to go back and q to quit. The scripts use your current terminal font.
+
 ## Rebuild
 
 From the Nibfire checkout with DejaVu Sans Mono 2.37 installed, run the following. Pass `--base DIRECTORY` to build.py if the two upstream TTFs live outside `/usr/share/fonts/truetype/dejavu`.

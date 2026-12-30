@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Select the local build only for xterm. Keep the shell's own font settings.
+set -eu
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+out="$here/../output"
+child=(env -u FONTCONFIG_FILE -u XDG_CACHE_HOME)
+if [[ -v FONTCONFIG_FILE ]]; then child+=("FONTCONFIG_FILE=$FONTCONFIG_FILE"); fi
+if [[ -v XDG_CACHE_HOME ]]; then child+=("XDG_CACHE_HOME=$XDG_CACHE_HOME"); fi
+export FONTCONFIG_FILE="$here/torc-fonts.conf"
+export XDG_CACHE_HOME="$out/torc-cache"
+for style in Regular Bold; do
+    file="$out/torc/TorcMono-$style.ttf"
+    if [[ ! -f $file ]]; then
+        echo "Build the fonts from the project root with: uv run --locked python examples/torc/build.py" >&2
+        exit 1
+    fi
+    match=$(fc-match -f '%{file}' "Torc Mono:style=$style")
+    if [[ ! $match -ef $file ]]; then
+        echo "Expected $file but Fontconfig selected ${match:-no font}." >&2
+        exit 1
+    fi
+done
+if [[ ${1:-} == --demo ]]; then
+    set -- bash -c '"$1"; exec "${SHELL:-/bin/bash}"' torc "$here/torc-demo"
+fi
+if [[ $# == 0 ]]; then set -- "${SHELL:-/bin/bash}"; fi
+exec xterm -u8 -fa 'Torc Mono' -fs 14 -bg '#082322' -fg '#e5ffe7' -b 16 \
+    -e "${child[@]}" "$@"

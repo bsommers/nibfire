@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Run one terminal sample or all three.
+set -eu
+case ${1:-all} in
+    all|icons|tui|powerline) mode=${1:-all} ;;
+    *) echo "Usage: $0 [icons|tui|powerline|all]" >&2; exit 2 ;;
+esac
+if [[ $mode == icons || $mode == all ]]; then
+    printf '  Celtic knot    \uE100        U+E100\n'
+    printf '  Git branch     \uE0A0        U+E0A0\n'
+    printf '  Line number    \uE0A1        U+E0A1\n'
+    printf '  Lock           \uE0A2        U+E0A2\n'
+    printf '  Powerline      \uE0B0 \uE0B1 \uE0B2 \uE0B3  U+E0B0–E0B3\n'
+    printf '  Lightning      \uE101        U+E101\n'
+    printf '  Folder         \uE102        U+E102\n'
+    printf '  Battery        \uE103        U+E103\n'
+    printf '  Home           \uE104        U+E104\n\n'
+fi
+if [[ $mode == tui || $mode == all ]]; then
+    cat <<'TUI'
+╔══════════════════════════════════════╗
+║  ┌───┬───┐    ╭───┬───╮              ║
+║  ├───┼───┤    ├───┼───┤              ║
+║  └───┴───┘    ╰───┴───╯              ║
+║  ░▒▓█ ▀▄▌▐    ⣀⣤⣶⣿⡿⠛⣀⣴⣾⣿             ║
+║  ← ↑ → ↓      ✓ ✗ ● ○ ◆ ▶            ║
+╚══════════════════════════════════════╝
+
+TUI
+fi
+if [[ $mode == powerline || $mode == all ]]; then
+    printf '\e[30;43m \uE100 TORC \e[33;42m\uE0B0\e[30m \uE0A0 main \e[32;44m\uE0B0\e[37m \uE102 ~/src \e[0;34m\uE0B0\e[0m\n'
+fi

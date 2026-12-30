@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Print the font's Unicode map. Page automatically on interactive terminals.
+set -eu
+root=$(cd -- "$(dirname -- "$0")/.." && pwd)
+case ${1:-regular} in
+    regular) style=Regular ;;
+    bold) style=Bold ;;
+    *) echo "Usage: $0 [regular|bold]" >&2; exit 2 ;;
+esac
+font="$root/output/torc/TorcMono-$style.ttf"
+python="$root/.venv/bin/python"
+if [[ ! -x $python || ! -f $font ]]; then
+    echo "From $root run: uv run --locked python examples/torc/build.py" >&2
+    exit 1
+fi
+if [[ -t 1 ]]; then
+    export TORC_TTY=1
+    if command -v less >/dev/null; then
+        "$0" "$@" | less -R
+        exit $?
+    fi
+fi
+exec "$python" - "$font" "$style" <<'PY'
+import os
+import signal
+import sys
+import unicodedata as ud
+
+from fontTools.ttLib import TTFont
+
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+with TTFont(sys.argv[1]) as font:
+    cmap = font.getBestCmap()
+tty = os.getenv("TORC_TTY") == "1"
+bold = "\033[1m" if tty and sys.argv[2] == "Bold" else ""
+reset = "\033[0m" if tty else ""
+cyan = "\033[36m" if tty else ""
+print(f"Torc Mono {sys.argv[2]} — {len(cmap):,} mapped characters")
+print("· missing    □ invisible    ◌ combining mark\n")
+print("        " + "".join(f" {i:X} " for i in range(16)))
+
+
+def cell(cp):
+    if cp not in cmap:
+        return " · "
+    ch = chr(cp)
+    category = ud.category(ch)
+    if category in ("Cc", "Cf", "Zl", "Zp", "Zs"):
+        return " □ "
+    if category in ("Mn", "Me"):
+        return f" ◌{ch} "
+    return " " + ch + ("" if ud.east_asian_width(ch) in ("W", "F") else " ")
+
+
+for base in sorted({cp & ~15 for cp in cmap}):
+    row = "".join(cell(cp) for cp in range(base, base + 16))
+    print(f"{cyan}U+{base:04X}{reset}{" " if base > 65535 else "  "}{bold}{row}{reset}")
+PY
