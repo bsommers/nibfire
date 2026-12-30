@@ -4,7 +4,7 @@ import base64
 from hashlib import sha256
 from pathlib import Path
 from subprocess import run
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -117,20 +117,27 @@ def package():
     sums.write_text(
         "".join(f"{sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in fonts)
     )
-    with ZipFile(OUT / "Keelthorn.zip", "w", ZIP_DEFLATED) as archive:
-        for file in [
-            *fonts,
-            sums,
-            OUT / "Keelthorn.html",
-            OUT / "Keelthorn-Family.svg",
-            OUT / "Keelthorn-Family.png",
-            HERE / "Keelthorn.png",
-            Path("LICENSE"),
-        ]:
-            archive.write(file, file.name)
-        for file in sorted(HERE.iterdir()):
-            if file.suffix in {".py", ".md", ".html", ".txt"}:
-                archive.write(file, file.name)
+    files = [
+        *fonts,
+        sums,
+        OUT / "Keelthorn.html",
+        OUT / "Keelthorn-Family.svg",
+        OUT / "Keelthorn-Family.png",
+        HERE / "Keelthorn.png",
+        Path("LICENSE"),
+    ]
+    files.extend(
+        file
+        for file in sorted(HERE.iterdir())
+        if file.suffix in {".py", ".md", ".html", ".txt"}
+    )
+    with ZipFile(OUT / "Keelthorn.zip", "w") as archive:
+        for file in files:
+            # Keep the ZIP epoch and fixed Unix permissions across checkouts.
+            entry = ZipInfo(file.name)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, file.read_bytes(), compress_type=ZIP_DEFLATED)
 
 
 if __name__ == "__main__":
