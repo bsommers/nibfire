@@ -43,6 +43,12 @@ Mythic Uncial has 120 kerning pairs. Compare the space below the T with the spac
 
 [What’s new in v0.3.0](docs/RELEASE-0.3.md) · [Run a visual regression check](docs/QUALITY.md)
 
+## Relaygrid Mono · Terminal family
+
+[Build and install Relaygrid Mono](examples/relaygrid/README.md) for Bilterm, iTerm2 and terminal applications. Regular and Bold pair clipped corners with rounded returns and a slashed zero.
+
+![Relaygrid Mono terminal specimen](examples/relaygrid/RelaygridMono.png)
+
 ## Torc Mono · Celtic terminal family
 
 [Build and use Torc Mono](examples/torc/README.md) in Regular and Bold with box drawing, Braille plots, Powerline separators and a woven knot.

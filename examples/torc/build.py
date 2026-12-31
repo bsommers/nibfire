@@ -6,8 +6,7 @@ from pathlib import Path
 import pathops
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.svgLib.path import parse_path
-from fontTools.ttLib import TTFont
-from tiles import braille, tiles
+from terminal_face import build as compile_face
 
 BASE = Path("/usr/share/fonts/truetype/dejavu")
 OUT = Path("output/torc")
@@ -87,61 +86,12 @@ def draw(font, char, bold):
     return pen.glyph()
 
 
+def letters(font, bold):
+    return {ord(c): draw(font, c, bold) for c in [*STROKES, *"nhmbpkrFHL"]}
+
+
 def build(base, bold):
-    style = "Bold" if bold else "Regular"
-    source = base / ("DejaVuSansMono-Bold.ttf" if bold else "DejaVuSansMono.ttf")
-    with TTFont(source, recalcTimestamp=False) as font:
-        names = font["name"]
-        if (
-            names.getDebugName(5) != "Version 2.37"
-            or names.getDebugName(1) != "DejaVu Sans Mono"
-        ):
-            raise ValueError("Expected DejaVu Sans Mono 2.37")
-        (OUT / "LICENSE-DejaVu.txt").write_text(names.getDebugName(13))
-        family = "Torc Mono"
-        ps = "TorcMono-" + style
-        copyright_text = (
-            names.getDebugName(0)
-            + "\nTorc Mono modifications © 2026 Nibfire contributors"
-        )
-        names.names = [n for n in names.names if n.nameID in (13, 14)]
-        for key, value in {
-            0: copyright_text,
-            1: family,
-            2: style,
-            3: "0.100;TORC;" + ps,
-            4: family + " " + style,
-            5: "Version 0.100",
-            6: ps,
-            10: "Based on DejaVu Sans Mono 2.37",
-        }.items():
-            names.setName(value, key, 3, 1, 1033)
-        font["head"].fontRevision = 0.1
-        del font["FFTM"]
-        cmap = font.getBestCmap()
-        drawings = {ord(c): draw(font, c, bold) for c in [*STROKES, *"nhmbpkrFHL"]}
-        drawings.update(tiles(bold))
-        drawings.update(braille(bold))
-        # Composite hints may reference point numbers in the former outlines.
-        changed = {cmap[cp] for cp in drawings if cp in cmap}
-        for name in font.getGlyphOrder():
-            component = font["glyf"][name]
-            if component.isComposite() and changed.intersection(
-                component.getComponentNames(font["glyf"])
-            ):
-                component.removeHinting()
-        for cp, glyph in drawings.items():
-            name = cmap.get(cp, f"uni{cp:04X}")
-            font["glyf"][name] = glyph
-            glyph.recalcBounds(font["glyf"])
-            font["hmtx"][name] = (1233, glyph.xMin if glyph.numberOfContours else 0)
-            for table in font["cmap"].tables:
-                if table.isUnicode() and table.format in (4, 12):
-                    table.cmap[cp] = name
-        font["OS/2"].recalcUnicodeRanges(font)
-        target = OUT / (ps + ".ttf")
-        font.save(target)
-        print(target, len(cmap))
+    compile_face(base, bold, OUT, "Torc Mono", "TORC", letters)
 
 
 if __name__ == "__main__":

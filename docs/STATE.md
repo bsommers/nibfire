@@ -1,5 +1,11 @@
 # Project state
 
+## Relaygrid Mono terminal study
+
+[Relaygrid Mono](../examples/relaygrid/README.md) redraws the ASCII alphabet, digits and selected punctuation on DejaVu Sans Mono 2.37. It shares the terminal compiler and symbols with Torc. The local ZIP contains both faces, setup notes and the upstream license.
+
+Bilterm's native GUI displayed the Regular TTF under Xvfb. Alacritty showed both weights at 13 pt. Enabling built-in box drawing closed small vertical gaps at that size. The installed aibterm GUI has a fixed font list. Use its TUI in a configured host. Check iTerm2 on macOS and review rights before any font release.
+
 ## Torc Mono terminal study
 
 [Torc Mono](../examples/torc/README.md) derives two fixed-width faces from DejaVu Sans Mono 2.37 under its upstream license. Local tests checked shaping, grid coverage and raster differences at 12–20 px. An isolated xterm session at 13 pt showed aligned borders, Braille, status symbols and both weights. Review other terminal renderers and font rights before distribution.
